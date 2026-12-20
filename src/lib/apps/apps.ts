@@ -120,6 +120,36 @@ export const APPS: Record<AppKey, AppChannels> = {
   },
 };
 
+export type ChannelKey = "apk" | "playStore" | "appStore";
+
+/**
+ * True once the app has at least one live store listing.
+ *
+ * **Stores-first rule (owner, 2026-12-20), for every download surface on the
+ * landing:** once this is true the live stores lead, as black store badges or
+ * the primary buttons, and the APK drops to a plain link placed last. The APK
+ * is the lead only while an app has no store listing at all. Never hand-order
+ * channels in a component: use `channelOrder`.
+ */
+export function hasStoreListing(app: AppKey): boolean {
+  return Boolean(APPS[app].playStoreUrl || APPS[app].appStoreUrl);
+}
+
+/**
+ * The order to show an app's channels in, per the stores-first rule above.
+ *
+ * With a store live: live stores (the visitor's own platform's store first
+ * when `prefer` names it), then the APK, then any still-unlisted store.
+ * With none: APK, Google Play, App Store, the two stores greyed out.
+ */
+export function channelOrder(app: AppKey, prefer?: "playStore" | "appStore"): ChannelKey[] {
+  if (!hasStoreListing(app)) return ["apk", "playStore", "appStore"];
+  const stores: ("playStore" | "appStore")[] =
+    prefer === "appStore" ? ["appStore", "playStore"] : ["playStore", "appStore"];
+  const url = (k: "playStore" | "appStore") => (k === "playStore" ? APPS[app].playStoreUrl : APPS[app].appStoreUrl);
+  return [...stores.filter((k) => url(k)), "apk", ...stores.filter((k) => !url(k))];
+}
+
 /**
  * `GET /api/public/app/<slug>/latest` → `data`. Only the fields shown are
  * typed; the response also carries the signing-cert hash, package id and notes.

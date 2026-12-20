@@ -4,9 +4,12 @@
  *
  * **There is no agent web app.** This panel used to offer "Continue on the web"
  * as a third option alongside the two stores; that led to `agent.wi-mall.com`,
- * which is not a product. The app is now the only destination, and it ships as
- * a direct APK (`EXTERNAL_LINKS.agentApkUrl`) because neither store listing
- * exists yet.
+ * which is not a product. The app is the only destination.
+ *
+ * Order follows the landing's stores-first rule (`channelOrder` in
+ * src/lib/apps/apps.ts): Wi-Agent has been on Google Play and the App Store
+ * since 2026-12, so the store badges lead (the visitor's own platform's store
+ * first) and the direct APK is a plain link placed after them.
  *
  * What survives of the old web path is account creation, and only that: a
  * visitor who is not yet an agent still has to register, and registration is
@@ -15,14 +18,16 @@
  * the download. The dashboard and role-switch modes are deliberately dropped:
  * both pointed at the web app that does not exist.
  *
- * Store URLs stay env-backed and empty until the listings go live; an empty URL
- * renders a disabled button with a "coming soon" pill, never a link that 404s.
+ * Store URLs are env-backed; an empty one renders a disabled button with a
+ * "coming soon" pill, never a link that 404s, and with both empty the APK is the
+ * lead button again.
  */
 import { useState } from "react";
 import { Bike, Download, Loader2, Smartphone, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { EXTERNAL_LINKS } from "@/lib/constants";
+import { APPS, channelOrder, hasStoreListing } from "@/lib/apps/apps";
+import StoreBadge from "@/components/apps/StoreBadge";
 import { cn } from "@/lib/utils";
 import type { RoleCta } from "@/lib/auth/useRoleCta";
 import ModalShell from "./ModalShell";
@@ -108,6 +113,7 @@ export function AgentAppPanel({
     onClose?: () => void;
 }) {
     const t = useTranslations("agentApp");
+    const tApps = useTranslations("apps");
     const tRoleCta = useTranslations("roleCta");
     // Lazy initialiser rather than an effect: this panel only ever mounts from
     // a click, so it is client-only by construction, and the guard keeps it
@@ -117,9 +123,11 @@ export function AgentAppPanel({
     );
 
     const accountLabel = cta.pending ? tRoleCta("switching") : t("createAccount");
-    // The APK is the lead everywhere except an iPhone, where it cannot be
-    // installed at all and the (unpublished) App Store button is the honest
-    // thing to point at.
+    const { name, apkUrl, playStoreUrl, appStoreUrl } = APPS.agent;
+    const storesFirst = hasStoreListing("agent");
+    const order = channelOrder("agent", platform === "ios" ? "appStore" : "playStore");
+    // Only with no store listing at all: the APK leads, except on an iPhone,
+    // where it cannot be installed and the App Store button is the honest lead.
     const apkLead = platform !== "ios";
     const iosLead = platform === "ios";
 
@@ -145,35 +153,57 @@ export function AgentAppPanel({
             <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{t("body")}</p>
 
             <div className="mt-6 flex flex-col gap-2.5">
-                {/* The direct APK — the only live way to get the app today. Not
-                    a StoreButton: its URL is a served endpoint rather than an
-                    unpublished listing, so it is never in the "coming soon"
-                    state those handle. */}
-                <a
-                    href={EXTERNAL_LINKS.agentApkUrl}
-                    // Same-origin-ish API download, but the response is an
-                    // attachment; a new tab keeps the dialog's page intact if
-                    // the browser decides to navigate instead of download.
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cn(ROW, apkLead ? PRIMARY : SECONDARY)}
-                >
-                    <Download className="h-4 w-4" />
-                    {t("download")}
-                </a>
-
-                <StoreButton
-                    url={EXTERNAL_LINKS.agentAndroidUrl}
-                    label={t("android")}
-                    comingSoon={t("comingSoon")}
-                    className={cn(ROW, SECONDARY)}
-                />
-                <StoreButton
-                    url={EXTERNAL_LINKS.agentIosUrl}
-                    label={t("ios")}
-                    comingSoon={t("comingSoon")}
-                    className={cn(ROW, iosLead ? PRIMARY : SECONDARY)}
-                />
+                {order.map((key) => {
+                    if (key === "apk") {
+                        // A served endpoint, never "coming soon". The response is
+                        // an attachment; a new tab keeps the dialog's page intact
+                        // if the browser navigates instead of downloading.
+                        return storesFirst ? (
+                            <a
+                                key={key}
+                                href={apkUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1 inline-flex items-center justify-center gap-1.5 self-center rounded text-sm font-semibold text-primary-700 underline decoration-primary-400/60 underline-offset-4 transition-colors hover:text-primary-800 hover:decoration-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                            >
+                                <Download className="h-4 w-4" />
+                                {tApps("apkLink")}
+                            </a>
+                        ) : (
+                            <a
+                                key={key}
+                                href={apkUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={cn(ROW, apkLead ? PRIMARY : SECONDARY)}
+                            >
+                                <Download className="h-4 w-4" />
+                                {t("download")}
+                            </a>
+                        );
+                    }
+                    const url = key === "playStore" ? playStoreUrl : appStoreUrl;
+                    if (url) {
+                        return (
+                            <StoreBadge
+                                key={key}
+                                store={key}
+                                href={url}
+                                layout="block"
+                                ariaLabel={tApps("storeAria", { app: name, store: tApps(key) })}
+                            />
+                        );
+                    }
+                    return (
+                        <StoreButton
+                            key={key}
+                            url=""
+                            label={key === "playStore" ? t("android") : t("ios")}
+                            comingSoon={t("comingSoon")}
+                            className={cn(ROW, key === "appStore" && iosLead && !storesFirst ? PRIMARY : SECONDARY)}
+                        />
+                    );
+                })}
 
                 <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
                     <Smartphone className="h-3 w-3" />

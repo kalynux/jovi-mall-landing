@@ -9,6 +9,9 @@
  * A channel with no URL is shown greyed out rather than hidden. The row reads
  * the same for every app, and "coming soon" is itself the answer to the
  * question an iPhone owner arrives with.
+ *
+ * Order comes from `channelOrder` (stores-first rule, see apps.ts): once a
+ * store listing is live, the stores lead and the APK goes last.
  */
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -16,11 +19,14 @@ import { cn } from "@/lib/utils";
 import {
   APPS,
   androidVersionForSdk,
+  channelOrder,
   formatAppSize,
   type AppKey,
   type AppRelease,
+  type ChannelKey,
 } from "@/lib/apps/apps";
-import { AndroidGlyph, AppleGlyph, PlayColorGlyph, PlayGlyph } from "@/components/apps/AppGlyphs";
+import { AndroidGlyph, AppleGlyph, PlayGlyph } from "@/components/apps/AppGlyphs";
+import StoreBadge from "@/components/apps/StoreBadge";
 
 type Tone = "light" | "dark";
 
@@ -48,7 +54,7 @@ export function useReleaseFacts(release: AppRelease | null): string[] {
 }
 
 type Channel = {
-  key: "apk" | "playStore" | "appStore";
+  key: ChannelKey;
   href: string;
   glyph: ReactNode;
   label: string;
@@ -98,50 +104,26 @@ export default function AppDownloadLinks({
     },
   ];
 
+  const byKey = Object.fromEntries(channels.map((c) => [c.key, c])) as Record<ChannelKey, Channel>;
+  const ordered = channelOrder(app).map((k) => byKey[k]);
   const dark = tone === "dark";
 
   // Once a store listing is live it becomes the way to get the app: the live
   // stores lead as black badges and the APK drops to a plain link at the end,
   // kept for phones without Google Play. Until then the APK is the green button.
   if (variant === "buttons" && (playStoreUrl || appStoreUrl)) {
-    const badge =
-      "inline-flex min-h-12 items-center gap-2.5 rounded-xl border border-black bg-black py-1.5 ps-3.5 pe-4 text-white transition-colors duration-200 hover:border-neutral-800 hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
-    const stores = [
-      {
-        key: "playStore",
-        href: playStoreUrl,
-        glyph: <PlayColorGlyph className="h-6 w-6 shrink-0" />,
-        top: t("playBadgeTop"),
-        name: t("playStore"),
-        aria: channels[1].aria,
-      },
-      {
-        key: "appStore",
-        href: appStoreUrl,
-        glyph: <AppleGlyph className="h-6 w-6 shrink-0" />,
-        top: t("appStoreBadgeTop"),
-        name: t("appStoreBadgeName"),
-        aria: channels[2].aria,
-      },
-    ];
-    const pending = channels.filter((c) => c.key !== "apk" && !c.href);
+    const pending = ordered.filter((c) => c.key !== "apk" && !c.href);
 
     return (
       <div className={cn("flex flex-col items-start gap-3.5", className)}>
         <ul className="flex flex-wrap gap-2.5">
-          {stores
-            .filter((s) => s.href)
-            .map((s) => (
-              <li key={s.key}>
-                <a href={s.href} aria-label={s.aria} target="_blank" rel="noopener noreferrer" className={badge}>
-                  {s.glyph}
-                  <span className="flex flex-col items-start leading-tight">
-                    <span className="text-[10px] font-semibold opacity-85">{s.top}</span>
-                    <span className="font-display text-base font-semibold">{s.name}</span>
-                  </span>
-                </a>
+          {ordered.map((c) =>
+            c.key !== "apk" && c.href ? (
+              <li key={c.key}>
+                <StoreBadge store={c.key} href={c.href} ariaLabel={c.aria} />
               </li>
-            ))}
+            ) : null
+          )}
           {/* A store that is still unlisted keeps its greyed placeholder. */}
           {pending.map((c) => (
             <li key={c.key}>
@@ -164,7 +146,7 @@ export default function AppDownloadLinks({
         {apkUrl && (
           <a
             href={apkUrl}
-            aria-label={channels[0].aria}
+            aria-label={byKey.apk.aria}
             className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-primary-700 underline decoration-primary-400/60 underline-offset-4 transition-colors hover:text-primary-800 hover:decoration-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
           >
             <AndroidGlyph className="h-4 w-4 shrink-0" />
@@ -178,7 +160,7 @@ export default function AppDownloadLinks({
   if (variant === "buttons") {
     return (
       <ul className={cn("flex flex-wrap gap-2.5", className)}>
-        {channels.map((c) => {
+        {ordered.map((c) => {
           const live = Boolean(c.href);
           const primary = c.key === "apk";
           const body = (
@@ -233,7 +215,7 @@ export default function AppDownloadLinks({
 
   return (
     <ul className={cn("flex items-start gap-3", className)}>
-      {channels.map((c) => {
+      {ordered.map((c) => {
         const live = Boolean(c.href);
         const tile = cn(
           "relative grid h-12 w-12 place-items-center rounded-2xl border transition-all duration-200",
