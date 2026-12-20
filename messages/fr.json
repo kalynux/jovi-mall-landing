@@ -544,7 +544,7 @@
         "android": "Disponible sur Google Play",
         "ios": "Télécharger dans l'App Store",
         "comingSoon": "Bientôt disponible",
-        "appHint": "Installation directe depuis Wi-Mall. Les fiches sur les stores arrivent.",
+        "appHint": "Sur Google Play et l'App Store, ou directement depuis Wi-Mall en APK.",
         "createAccount": "Créer votre compte livreur",
         "close": "Fermer"
     },
@@ -563,7 +563,11 @@
         "version": "v{version}",
         "requires": "Android {version}+",
         "allApps": "Toutes les apps Wi-Mall",
-        "storesNote": "Les fiches Google Play et App Store arrivent. En attendant, les apps Android s'installent directement depuis Wi-Mall, sous forme de fichiers APK."
+        "playBadgeTop": "DISPONIBLE SUR",
+        "appStoreBadgeTop": "Télécharger dans",
+        "appStoreBadgeName": "l'App Store",
+        "apkLink": "Ou télécharger le fichier APK",
+        "storesNote": "Wi-Agent est disponible sur Google Play et l'App Store. Les fiches des autres apps arrivent ; en attendant, elles s'installent directement depuis Wi-Mall, sous forme de fichiers APK."
     },
     "addRole": {
         "title": "Ajouter un nouveau rôle",

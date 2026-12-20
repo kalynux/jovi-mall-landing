@@ -20,7 +20,7 @@ import {
   type AppKey,
   type AppRelease,
 } from "@/lib/apps/apps";
-import { AndroidGlyph, AppleGlyph, PlayGlyph } from "@/components/apps/AppGlyphs";
+import { AndroidGlyph, AppleGlyph, PlayColorGlyph, PlayGlyph } from "@/components/apps/AppGlyphs";
 
 type Tone = "light" | "dark";
 
@@ -99,6 +99,81 @@ export default function AppDownloadLinks({
   ];
 
   const dark = tone === "dark";
+
+  // Once a store listing is live it becomes the way to get the app: the live
+  // stores lead as black badges and the APK drops to a plain link at the end,
+  // kept for phones without Google Play. Until then the APK is the green button.
+  if (variant === "buttons" && (playStoreUrl || appStoreUrl)) {
+    const badge =
+      "inline-flex min-h-12 items-center gap-2.5 rounded-xl border border-black bg-black py-1.5 ps-3.5 pe-4 text-white transition-colors duration-200 hover:border-neutral-800 hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]";
+    const stores = [
+      {
+        key: "playStore",
+        href: playStoreUrl,
+        glyph: <PlayColorGlyph className="h-6 w-6 shrink-0" />,
+        top: t("playBadgeTop"),
+        name: t("playStore"),
+        aria: channels[1].aria,
+      },
+      {
+        key: "appStore",
+        href: appStoreUrl,
+        glyph: <AppleGlyph className="h-6 w-6 shrink-0" />,
+        top: t("appStoreBadgeTop"),
+        name: t("appStoreBadgeName"),
+        aria: channels[2].aria,
+      },
+    ];
+    const pending = channels.filter((c) => c.key !== "apk" && !c.href);
+
+    return (
+      <div className={cn("flex flex-col items-start gap-3.5", className)}>
+        <ul className="flex flex-wrap gap-2.5">
+          {stores
+            .filter((s) => s.href)
+            .map((s) => (
+              <li key={s.key}>
+                <a href={s.href} aria-label={s.aria} target="_blank" rel="noopener noreferrer" className={badge}>
+                  {s.glyph}
+                  <span className="flex flex-col items-start leading-tight">
+                    <span className="text-[10px] font-semibold opacity-85">{s.top}</span>
+                    <span className="font-display text-base font-semibold">{s.name}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          {/* A store that is still unlisted keeps its greyed placeholder. */}
+          {pending.map((c) => (
+            <li key={c.key}>
+              <span
+                role="link"
+                aria-disabled="true"
+                aria-label={c.aria}
+                title={t("comingSoon")}
+                className="inline-flex min-h-12 cursor-not-allowed items-center gap-2.5 rounded-xl border border-dashed border-[var(--border-medium)] bg-[var(--bg-muted)] px-4 py-2 text-[var(--text-subtle)]"
+              >
+                {c.glyph}
+                <span className="flex flex-col items-start leading-tight">
+                  <span className="font-display text-sm font-semibold">{c.label}</span>
+                  <span className="text-[11px] font-medium opacity-80">{t("comingSoon")}</span>
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {apkUrl && (
+          <a
+            href={apkUrl}
+            aria-label={channels[0].aria}
+            className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-primary-700 underline decoration-primary-400/60 underline-offset-4 transition-colors hover:text-primary-800 hover:decoration-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+          >
+            <AndroidGlyph className="h-4 w-4 shrink-0" />
+            {t("apkLink")}
+          </a>
+        )}
+      </div>
+    );
+  }
 
   if (variant === "buttons") {
     return (

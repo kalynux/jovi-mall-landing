@@ -544,7 +544,7 @@
         "android": "احصل عليه من Google Play",
         "ios": "حمّله من App Store",
         "comingSoon": "قريبًا",
-        "appHint": "التثبيت مباشرةً من Wi-Mall. صفحات المتاجر في الطريق.",
+        "appHint": "على Google Play وApp Store، أو مباشرةً من Wi-Mall كملف APK.",
         "createAccount": "أنشئ حساب الموصِّل",
         "close": "إغلاق"
     },
@@ -563,7 +563,11 @@
         "version": "الإصدار {version}",
         "requires": "أندرويد {version} أو أحدث",
         "allApps": "كل تطبيقات Wi-Mall",
-        "storesNote": "صفحات Google Play وApp Store في الطريق. حتى ذلك الحين، تُثبَّت تطبيقات أندرويد مباشرةً من Wi-Mall كملفات APK."
+        "playBadgeTop": "احصل عليه من",
+        "appStoreBadgeTop": "تنزيل من",
+        "appStoreBadgeName": "App Store",
+        "apkLink": "أو نزّل ملف APK",
+        "storesNote": "تطبيق Wi-Agent متوفر على Google Play وApp Store. صفحات التطبيقات الأخرى في الطريق، وحتى ذلك الحين تُثبَّت مباشرةً من Wi-Mall كملفات APK."
     },
     "addRole": {
         "title": "إضافة دور جديد",

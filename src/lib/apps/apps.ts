@@ -1,9 +1,10 @@
 /**
  * The four installable Wi-Mall apps, one per sign-in role.
  *
- * Every app ships today as a sideloaded APK served by the API's public
- * app-distribution route; the store listings do not exist yet. So each app
- * carries three channels and only the first one is live:
+ * Every app ships as a sideloaded APK served by the API's public
+ * app-distribution route. Store listings come one app at a time: Wi-Agent has
+ * been on Google Play and the App Store since 2026-12; the other three are not
+ * listed yet. Each app carries three channels:
  *
  *   apk        `/api/public/app/<slug>/download` — a 302 to the CDN file
  *   playStore  empty until the Play listing is published
@@ -55,6 +56,12 @@ export type AppChannels = {
   slug: string;
   /** Brand name of the app. Not translated. */
   name: string;
+  /**
+   * The launcher icon, 256px square, from that app's own `AppLogos/` pack
+   * (`Assets.xcassets/AppIcon.appiconset/_/256.png`). Copy it again when the
+   * app's icon changes. Shop and Vendor share one green icon on purpose.
+   */
+  icon: string;
   apkUrl: string;
   /** Metadata for the current APK — see `AppRelease`. */
   latestUrl: string;
@@ -64,10 +71,17 @@ export type AppChannels = {
   appStoreUrl: string;
 };
 
-function channels(slug: string, name: string, playStoreUrl: string, appStoreUrl: string): AppChannels {
+function channels(
+  key: AppKey,
+  slug: string,
+  name: string,
+  playStoreUrl: string,
+  appStoreUrl: string
+): AppChannels {
   return {
     slug,
     name,
+    icon: `/app-icons/${key}.png`,
     apkUrl: `${DIST_BASE}/${slug}/download`,
     latestUrl: `${DIST_BASE}/${slug}/latest`,
     playStoreUrl,
@@ -79,25 +93,28 @@ function channels(slug: string, name: string, playStoreUrl: string, appStoreUrl:
 // `process.env.NEXT_PUBLIC_*` into the client bundle when it can see the name.
 export const APPS: Record<AppKey, AppChannels> = {
   shop: channels(
+    "shop",
     "shop-android",
     "Wi-Mall Shop",
     process.env.NEXT_PUBLIC_SHOP_APP_ANDROID_URL ?? "",
     process.env.NEXT_PUBLIC_SHOP_APP_IOS_URL ?? ""
   ),
   vendor: channels(
+    "vendor",
     "vendor-android",
     "Wi-Vendor",
     process.env.NEXT_PUBLIC_VENDOR_APP_ANDROID_URL ?? "",
     process.env.NEXT_PUBLIC_VENDOR_APP_IOS_URL ?? ""
   ),
   agency: channels(
+    "agency",
     "agency-android",
     "Wi-Agency",
     process.env.NEXT_PUBLIC_AGENCY_APP_ANDROID_URL ?? "",
     process.env.NEXT_PUBLIC_AGENCY_APP_IOS_URL ?? ""
   ),
   agent: {
-    ...channels("agent-android", "Wi-Agent", EXTERNAL_LINKS.agentAndroidUrl, EXTERNAL_LINKS.agentIosUrl),
+    ...channels("agent", "agent-android", "Wi-Agent", EXTERNAL_LINKS.agentAndroidUrl, EXTERNAL_LINKS.agentIosUrl),
     // AgentAppDialog already links this one; both must name the same file.
     apkUrl: EXTERNAL_LINKS.agentApkUrl,
   },

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import JsonLd from "@/components/seo/JsonLd";
@@ -123,9 +124,19 @@ export default async function AppsPage({ params }: PageProps) {
                 className={`role-${APP_ROLE[app]} card flex scroll-mt-24 flex-col p-6 sm:p-7`}
               >
                 <p className="tag self-start">{t(`apps.cards.${app}.for`)}</p>
-                <h3 className="mt-3 font-display text-xl font-semibold text-[var(--text-primary)]">
-                  {APPS[app].name}
-                </h3>
+                <div className="mt-4 flex items-center gap-3.5">
+                  {/* Decorative: the name beside it already says which app. */}
+                  <Image
+                    src={APPS[app].icon}
+                    alt=""
+                    width={56}
+                    height={56}
+                    className="h-12 w-12 shrink-0 rounded-[14px] border border-[var(--border)] bg-white shadow-[var(--shadow-sm)] sm:h-14 sm:w-14 sm:rounded-2xl"
+                  />
+                  <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+                    {APPS[app].name}
+                  </h3>
+                </div>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
                   {t(`apps.cards.${app}.body`)}
                 </p>

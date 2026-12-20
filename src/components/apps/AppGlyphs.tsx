@@ -38,6 +38,21 @@ export function PlayGlyph({ className }: GlyphProps) {
   );
 }
 
+/**
+ * The four-colour Play mark, for the black store badge on /apps. Drawn, not the
+ * official artwork, so it sits in our own badge at our own size.
+ */
+export function PlayColorGlyph({ className }: GlyphProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path fill="#00C3FF" d="M4 2.5 4 21.5 13.2 12z" />
+      <path fill="#00E676" d="M4 2.5 15.55 9.15 13.2 12z" />
+      <path fill="#FF3D57" d="M4 21.5 15.55 14.85 13.2 12z" />
+      <path fill="#FFD500" d="M15.55 9.15 20.5 12 15.55 14.85 13.2 12z" />
+    </svg>
+  );
+}
+
 export function AppleGlyph({ className }: GlyphProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>

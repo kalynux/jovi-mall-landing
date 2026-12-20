@@ -35,16 +35,16 @@ export const EXTERNAL_LINKS = {
      * Empty means "not published yet": show the command as text, not a link.
      */
     telegramBotName: process.env.NEXT_PUBLIC_TELEGRAM_BOT_NAME ?? "",
-    /** Agent app on Google Play. Empty until the listing is live. */
+    /** Agent app on Google Play (live since 2026-12). Empty renders "coming soon". */
     agentAndroidUrl: process.env.NEXT_PUBLIC_AGENT_APP_ANDROID_URL ?? "",
-    /** Agent app on the App Store. Empty until the listing is live. */
+    /** Agent app on the App Store (live since 2026-12). Empty renders "coming soon". */
     agentIosUrl: process.env.NEXT_PUBLIC_AGENT_APP_IOS_URL ?? "",
     /**
      * Direct APK download, served by the API's public app-distribution route.
      *
      * Distinct from `agentAndroidUrl` on purpose: that one is the Play Store
-     * listing and is still unpublished, while this is the sideload the agent
-     * app actually ships through today. **There is no agent web app** — the
+     * listing, while this is the sideload for phones without Google Play.
+     * **There is no agent web app** — the
      * agent role has a dashboard origin in `ROLE_SUBDOMAIN_MAP` for an already
      * signed-in session, but a new agent has nothing to continue *to* on the
      * web, which is why the dialog leads with this rather than a web link.
