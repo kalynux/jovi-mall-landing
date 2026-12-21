@@ -1,5 +1,5 @@
 "use client";
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalizedResolver } from "@/lib/auth/useLocalizedResolver";
@@ -19,7 +19,8 @@ import { errorCodeOf } from "@/lib/auth/error-translator";
 import { useLocale } from "@/lib/i18n-provider";
 import { IS_NATIVE_BUILD } from "@/lib/platform";
 import { localePath } from "@/i18n/routing";
-import type { UiRole } from "@/lib/auth/auth.types";
+import { isUiRole, type UiRole } from "@/lib/auth/auth.types";
+import { syncRoleParam, withRole } from "@/lib/auth/role-url";
 import { mapApiErrors, parseRootType } from "@/lib/auth/form-errors";
 import { sanitizePayload } from "@/lib/form/sanitize-payload";
 import AuthSplitShell from "@/components/auth/AuthSplitShell";
@@ -63,12 +64,40 @@ function LoginFormContent() {
    * marketing site on the same phone still gets the full picker. The screen
    * size was never what made the question redundant.
    */
-  const customerOnly = IS_NATIVE_BUILD || searchParams.get("role") === "customer";
-
-  const [selectedRole, setSelectedRole] = useState<UiRole | null>(
-    customerOnly ? "customer" : null
+  //
+  // Frozen at mount: it describes how the visitor ARRIVED. The page writes the
+  // picked role back into the URL (below), and picking "customer" on the
+  // picker must not turn the page into the customer-only entry after the fact.
+  const [customerOnly] = useState(
+    () => IS_NATIVE_BUILD || searchParams.get("role") === "customer"
   );
-  const [step, setStep] = useState<Step>(customerOnly ? "customer" : "role");
+
+  /**
+   * A deep link to one role's sign-in, the way `/register?role=vendor` has
+   * always opened the vendor form: `/login?role=vendor` opens on the vendor
+   * sign-in form, the picker already answered. Read once, as initial state.
+   */
+  const [initialRole] = useState<UiRole | null>(() => {
+    const param = searchParams.get("role");
+    return customerOnly ? "customer" : isUiRole(param) ? param : null;
+  });
+
+  const [selectedRole, setSelectedRole] = useState<UiRole | null>(initialRole);
+  const [step, setStep] = useState<Step>(
+    initialRole === "customer" ? "customer" : initialRole ? "form" : "role"
+  );
+
+  /**
+   * The address bar follows the screen: the role being signed in to is in the
+   * URL, and the picker (or the form reached by "skip") carries none. So a
+   * link copied from here opens exactly this screen. See `role-url.ts`.
+   * Not in the app, which has no address bar and only the one role.
+   */
+  const urlRole: UiRole | null =
+    step === "role" ? null : step === "customer" ? "customer" : selectedRole;
+  useEffect(() => {
+    if (!IS_NATIVE_BUILD) syncRoleParam(urlRole);
+  }, [urlRole]);
 
   /**
    * The role a correct password was just refused for — see the note in
@@ -284,7 +313,8 @@ function LoginFormContent() {
           <>
             {t("noAccount")}{" "}
             <Link
-              href={customerOnly ? "/register?role=customer" : "/register"}
+              // The same role across the pair: a vendor here is a vendor there.
+              href={withRole("/register", selectedRole)}
               className="font-medium text-primary-600 hover:underline"
             >
               {t("createOne")}
@@ -477,7 +507,7 @@ function LoginFormContent() {
                 {!isSubmitting && <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />}
               </button>
               <Link
-                href="/register"
+                href={withRole("/register", selectedRole)}
                 className="self-center px-2 py-1 text-sm font-medium text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-primary-600 hover:underline"
               >
                 {t("createAccount")}

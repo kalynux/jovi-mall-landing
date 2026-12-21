@@ -27,6 +27,7 @@ import { Link } from "@/i18n/navigation";
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { UiRole } from "@/lib/auth/auth.types";
+import { withRole } from "@/lib/auth/role-url";
 import { cn } from "@/lib/utils";
 import AuthBar from "@/components/auth/AuthBar";
 import AuthShowcase from "@/components/auth/AuthShowcase";
@@ -137,17 +138,19 @@ export default function AuthSplitShell({
           className={cn("cb-sheet cb-auth__sheet cb-rise", role && `cb-sheet--${role}`)}
         >
           {/* Two tabs on the sheet's edge: the current side of the pair is the
-              sheet itself, the other one leads there. */}
+              sheet itself, the other one leads there, carrying the role the
+              sheet is for (a vendor signing in who has no account yet lands on
+              the vendor form). */}
           <nav className="cb-auth__tabs" aria-label={t("switchAria")}>
             <Link
-              href="/login"
+              href={withRole("/login", role)}
               className="cb-auth__tab cb-print"
               aria-current={mode === "login" ? "page" : undefined}
             >
               {t("signInLink")}
             </Link>
             <Link
-              href="/register"
+              href={withRole("/register", role)}
               className="cb-auth__tab cb-print"
               aria-current={mode === "register" ? "page" : undefined}
             >

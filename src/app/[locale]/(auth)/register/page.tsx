@@ -1,5 +1,5 @@
 "use client";
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalizedResolver } from "@/lib/auth/useLocalizedResolver";
@@ -18,6 +18,7 @@ import { registerAndGetRedirect } from "@/lib/auth/auth.service";
 import { isUiRole, isVendorKind, type UiRole } from "@/lib/auth/auth.types";
 import { mapApiErrors, parseRootType } from "@/lib/auth/form-errors";
 import { addRoleReturnPath } from "@/lib/auth/auth.redirect";
+import { syncRoleParam, withRole } from "@/lib/auth/role-url";
 import { useLocale } from "@/lib/i18n-provider";
 import { sanitizePayload } from "@/lib/form/sanitize-payload";
 import { useReferralLink } from "@/lib/me/useReferralLink";
@@ -74,7 +75,11 @@ function RegisterFormContent() {
    * Context, not viewport: a vendor registering from the marketing site on a
    * phone still gets the full picker.
    */
-  const customerOnly = IS_NATIVE_BUILD || roleParam === "customer";
+  //
+  // Frozen at mount: it describes how the visitor ARRIVED. The page writes the
+  // picked role back into the URL (below), and picking "customer" on the
+  // picker must not turn the page into the customer-only entry after the fact.
+  const [customerOnly] = useState(() => IS_NATIVE_BUILD || roleParam === "customer");
 
   // The fallback only pre-highlights a card while the picker is the current
   // step; it never submits anything on its own. It tracks whichever role the
@@ -89,6 +94,18 @@ function RegisterFormContent() {
 
   const [selectedRole, setSelectedRole] = useState<UiRole>(initialRole);
   const [step, setStep] = useState<Step>(initialStep);
+
+  /**
+   * The address bar follows the screen: the role being registered is in the
+   * URL, and the picker carries none (its pre-highlighted card is not a
+   * choice). So a link copied from here opens exactly this screen; see
+   * `role-url.ts`. Not in the app, which has no address bar.
+   */
+  const urlRole: UiRole | null =
+    step === "role" ? null : step === "customer-wa" ? "customer" : selectedRole;
+  useEffect(() => {
+    if (!IS_NATIVE_BUILD) syncRoleParam(urlRole);
+  }, [urlRole]);
 
   const {
     register,
@@ -200,7 +217,8 @@ function RegisterFormContent() {
         step === "form" ? undefined : (
           <>
             {t("alreadyAccount")}{" "}
-            <Link href="/login" className="font-medium text-primary-600 hover:underline">
+            {/* The same role across the pair: a vendor here is a vendor there. */}
+            <Link href={withRole("/login", urlRole)} className="font-medium text-primary-600 hover:underline">
               {t("signInLink")}
             </Link>
           </>
@@ -490,7 +508,7 @@ function RegisterFormContent() {
                 {!isSubmitting && <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />}
               </button>
               <Link
-                href="/login"
+                href={withRole("/login", selectedRole)}
                 className="self-center text-xs text-[var(--text-muted)] transition-colors hover:text-primary-600"
               >
                 {t("signInLink")}
