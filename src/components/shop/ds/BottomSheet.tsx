@@ -160,7 +160,7 @@ export function BottomSheet({
             aria-label={title}
             // `shop-sheet` clears the home indicator / gesture pill below `sm`,
             // where the panel meets the bottom edge — see globals.css.
-            className="shop-sheet w-full sm:max-w-[480px] rounded-t-[28px] sm:rounded-[20px]"
+            className="shop-sheet w-full sm:max-w-[480px] rounded-t-[var(--radius-sheet)] sm:rounded-[var(--radius-xl)]"
             style={{
               background: "var(--surface)",
               boxShadow: "var(--shadow-sheet)",

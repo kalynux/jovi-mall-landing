@@ -11,6 +11,8 @@ import { ShopScrollArea } from "@/components/shop/ShopScrollArea";
 import { PushBridge } from "@/components/shop/PushBridge";
 import { isLocale } from "@/i18n/routing";
 import { IS_NATIVE_BUILD } from "@/lib/platform";
+// The Carbon Book's materials for the shop: paper, cloth app bar, stamps.
+import "@/components/shop/carbon-shop.css";
 
 /**
  * A default title for the shell, and **no canonical**.

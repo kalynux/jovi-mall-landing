@@ -1,22 +1,26 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ArrowRight } from "lucide-react";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import CustomersIllustration from "@/components/illustrations/CustomersIllustration.generated";
 import FaqList from "@/components/marketing/FaqList";
+import ChatAppLogo from "@/components/brand/ChatAppLogo";
 import {
-  CardGrid,
-  CheckList,
-  CtaBand,
-  InfoCard,
-  PageHeader,
+  BackCover,
+  CarbonPage,
+  Chapter,
+  Cover,
+  Entries,
+  Ledger,
+  More,
+  Note,
+  PartyCopy,
   Prose,
-  RelatedLinks,
-  Section,
-  StepList,
-  TextLink,
-} from "@/components/marketing/parts";
+  Requirements,
+  SeeAlso,
+  Ticks,
+} from "@/components/marketing/carbon";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { localeAlternates } from "@/lib/seo/alternates";
 import { isLocale, localePath } from "@/i18n/routing";
@@ -46,13 +50,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/**
+ * The customer's copy is the original: the white top sheet, as on the home
+ * page. The one action on this page is the chat itself, so the cover opens
+ * with it and the back cover closes with it.
+ */
 export default async function CustomersPage({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  const t = await getTranslations({ locale, namespace: "pages" });
+  // The other namespaces first: the editor's i18n lookup reads each `t()` against
+  // the last namespace declared, and `t` carries nearly every key here.
+  const home = await getTranslations({ locale, namespace: "home" });
   const tc = await getTranslations({ locale, namespace: "customer" });
+  const t = await getTranslations({ locale, namespace: "pages" });
 
   const trail = [
     { name: t("common.home"), path: "/" },
@@ -82,86 +94,90 @@ export default async function CustomersPage({ params }: PageProps) {
     <>
       <JsonLd data={breadcrumbJsonLd(locale, trail)} />
 
-      <PageHeader
-        accent="role-customer"
-        eyebrow={t("customers.eyebrow")}
-        title={t("customers.title")}
-        lead={t("customers.lead")}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-        // The other role pages close on their CTA and nothing else. This one
-        // also opens with it: a reader who arrived on "buy X in Douala" is one
-        // tap from the thing the page is describing, and there is no form
-        // standing between them and it.
-        actions={
-          <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn-primary">
-            {t("common.ctaCustomer")}
-          </a>
-        }
-        illustration={<CustomersIllustration />}
-      />
+      <CarbonPage party="customer">
+        <Cover
+          title={t("customers.title")}
+          lead={t("customers.lead")}
+          crumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} tone="cloth" />}
+          // The other role pages open on a registration button. This one opens
+          // on the chat: a reader who arrived on "buy X in Douala" is one tap
+          // from the thing the page is describing, with no form in between.
+          actions={
+            <>
+              <a href={waUrl} target="_blank" rel="noopener noreferrer" className="cb-btn cb-btn--wa">
+                <ChatAppLogo app="whatsapp" className="h-9 w-9 shrink-0" />
+                {t("common.ctaCustomer")}
+              </a>
+              <a href="#how-it-works" className="cb-link">
+                {t("common.ctaHowItWorks")}
+                <ArrowRight className="cb-arrow h-4 w-4" aria-hidden="true" />
+              </a>
+            </>
+          }
+          aside={
+            <PartyCopy
+              party="customer"
+              tab={home("receipt.copies.customer")}
+              lines={(["chat", "instant", "delivery"] as const).map((k) => ({
+                title: tc(`benefits.${k}Title`),
+                body: tc(`benefits.${k}Desc`),
+              }))}
+              keepsLabel={home("copies.keepsLabel")}
+              keeps={home("copies.keepsCustomer")}
+              stamp={home("ledger.status.s5")}
+            />
+          }
+        />
 
-      <div className="role-customer">
-        <Section title={t("customers.problem.title")}>
+        <Chapter id="problem" title={t("customers.problem.title")} layout="split">
           <Prose
-            paragraphs={[
-              t("customers.problem.p1"),
-              t("customers.problem.p2"),
-              t("customers.problem.p3"),
+            lead
+            paragraphs={[t("customers.problem.p1"), t("customers.problem.p2"), t("customers.problem.p3")]}
+          />
+        </Chapter>
+
+        <Chapter id="how-it-works" tone="cloth" title={t("customers.how.title")} lead={t("customers.how.lead")}>
+          <Ledger steps={steps} sheet />
+        </Chapter>
+
+        <Chapter id="ask" title={t("customers.ask.title")} lead={t("customers.ask.lead")}>
+          <Ticks items={asks} columns={2} />
+        </Chapter>
+
+        <Chapter id="pay" title={t("customers.pay.title")} lead={t("customers.pay.lead")} layout="split">
+          <Entries
+            items={[
+              { title: t("customers.pay.mobileTitle"), body: t("customers.pay.mobileBody") },
+              { title: t("customers.pay.cardTitle"), body: t("customers.pay.cardBody") },
+              { title: t("customers.pay.codTitle"), body: t("customers.pay.codBody") },
             ]}
           />
-        </Section>
+          <Note>{t("common.currencyNote")}</Note>
+        </Chapter>
 
-        <Section title={t("customers.how.title")} lead={t("customers.how.lead")} tone="subtle">
-          <StepList steps={steps} />
-        </Section>
-
-        <Section title={t("customers.ask.title")} lead={t("customers.ask.lead")}>
-          <CheckList items={asks} />
-        </Section>
-
-        <Section title={t("customers.pay.title")} lead={t("customers.pay.lead")} tone="subtle">
-          <CardGrid columns={3}>
-            <InfoCard title={t("customers.pay.mobileTitle")} body={t("customers.pay.mobileBody")} />
-            <InfoCard title={t("customers.pay.cardTitle")} body={t("customers.pay.cardBody")} />
-            <InfoCard title={t("customers.pay.codTitle")} body={t("customers.pay.codBody")} />
-          </CardGrid>
-          <p className="mt-6 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)]">
-            {t("common.currencyNote")}
-          </p>
-        </Section>
-
-        <Section title={t("customers.delivery.title")}>
+        <Chapter id="delivery" title={t("customers.delivery.title")} layout="split">
           <Prose
-            paragraphs={[
-              t("customers.delivery.p1"),
-              t("customers.delivery.p2"),
-              t("customers.delivery.p3"),
-            ]}
+            lead
+            paragraphs={[t("customers.delivery.p1"), t("customers.delivery.p2"), t("customers.delivery.p3")]}
           />
-          <p className="mt-5 text-sm">
-            <TextLink href="/cameroon">{t("customers.delivery.link")}</TextLink>
-          </p>
-        </Section>
+          <More href="/cameroon">{t("customers.delivery.link")}</More>
+        </Chapter>
 
-        <Section title={t("customers.cost.title")} tone="subtle">
-          <Prose paragraphs={[t("customers.cost.p1"), t("customers.cost.p2")]} />
-          <p className="mt-5 text-sm">
-            <TextLink href="/pricing">{t("common.ctaPricing")}</TextLink>
-          </p>
-        </Section>
+        <Chapter id="cost" title={t("customers.cost.title")} layout="split">
+          <Prose lead paragraphs={[t("customers.cost.p1"), t("customers.cost.p2")]} />
+          <More href="/pricing">{t("common.ctaPricing")}</More>
+        </Chapter>
 
-        <Section title={t("customers.need.title")} lead={t("customers.need.lead")}>
-          <CheckList items={need} columns={1} />
-        </Section>
+        <Chapter id="need" title={t("customers.need.title")} lead={t("customers.need.lead")} layout="split">
+          <Requirements items={need} />
+        </Chapter>
 
-        <Section title={t("customers.faqTitle")} tone="subtle">
-          <FaqList items={faqItems} />
-          <p className="mt-6 text-sm">
-            <TextLink href="/faq">{t("common.allQuestions")}</TextLink>
-          </p>
-        </Section>
+        <Chapter id="questions" title={t("customers.faqTitle")}>
+          <FaqList items={faqItems} variant="carbon" />
+          <More href="/faq">{t("common.allQuestions")}</More>
+        </Chapter>
 
-        <RelatedLinks
+        <SeeAlso
           title={t("common.keepReading")}
           links={[
             { href: "/cameroon", label: t("nav.cameroon"), body: t("country.lead") },
@@ -170,14 +186,14 @@ export default async function CustomersPage({ params }: PageProps) {
           ]}
         />
 
-        <CtaBand
+        <BackCover
           title={t("customers.cta.title")}
           body={t("customers.cta.body")}
           finePrint={t("customers.cta.finePrint")}
           primary={{ href: waUrl, label: t("common.ctaCustomer") }}
           secondary={{ href: "/faq", label: t("common.ctaFaq") }}
         />
-      </div>
+      </CarbonPage>
     </>
   );
 }

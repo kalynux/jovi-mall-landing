@@ -49,7 +49,7 @@ export function Tabs({ value, onChange, tabs, variant = "underline" }: TabsProps
           gap: 4,
           background: "var(--surface-2)",
           border: "1px solid var(--border-subtle)",
-          borderRadius: "var(--radius-pill)",
+          borderRadius: "var(--radius-chip)",
           padding: 4,
           flexWrap: "nowrap",
         }}
@@ -72,7 +72,7 @@ export function Tabs({ value, onChange, tabs, variant = "underline" }: TabsProps
                 fontSize: 13,
                 fontWeight: 700,
                 padding: "7px 14px",
-                borderRadius: 999,
+                borderRadius: "var(--radius-chip)",
                 background: "transparent",
                 color: active ? "var(--brand-hover)" : "var(--text-muted)",
                 transition: "color var(--dur-fast) var(--ease-out)",
@@ -87,7 +87,7 @@ export function Tabs({ value, onChange, tabs, variant = "underline" }: TabsProps
                     position: "absolute",
                     inset: 0,
                     background: "var(--surface)",
-                    borderRadius: 999,
+                    borderRadius: "var(--radius-chip)",
                     boxShadow: "var(--shadow-xs)",
                     zIndex: 0,
                   }}
@@ -146,7 +146,7 @@ export function Tabs({ value, onChange, tabs, variant = "underline" }: TabsProps
                   fontWeight: 800,
                   color: active ? "var(--brand-hover)" : "var(--text-subtle)",
                   background: active ? "var(--brand-subtle)" : "var(--surface-2)",
-                  borderRadius: 999,
+                  borderRadius: "var(--radius-chip)",
                   padding: "1px 7px",
                   transition: "var(--transition-colors)",
                 }}

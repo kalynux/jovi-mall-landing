@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import "../globals.css";
+import "@/components/home/carbon-book.css";
 import { ThemeProvider } from "@/lib/theme";
 import { I18nProvider } from "@/lib/i18n-provider";
 import { AuthProvider } from "@/lib/auth/useAuth";
@@ -12,7 +13,7 @@ import { AppLoading } from "@/components/native/AppLoading";
 import { IS_NATIVE_BUILD } from "@/lib/platform";
 import { SITE_URL } from "@/lib/site";
 import { SHARE_IMAGES, SHARE_IMAGES_TWITTER } from "@/lib/seo/share";
-import { jakarta, jetbrainsMono } from "@/lib/fonts";
+import { archivo, jakarta, jetbrainsMono, pen } from "@/lib/fonts";
 import {
   isLocale,
   localeDir,
@@ -141,7 +142,7 @@ export default async function RootLayout({ children, params }: LayoutProps) {
     <html
       lang={locale}
       dir={localeDir(locale)}
-      className={`${jakarta.variable} ${jetbrainsMono.variable} scroll-smooth`}
+      className={`${jakarta.variable} ${jetbrainsMono.variable} ${archivo.variable} ${pen.variable} scroll-smooth`}
       suppressHydrationWarning
     >
       <head>

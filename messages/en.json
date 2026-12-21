@@ -333,6 +333,66 @@
         "ctaPrimary": "Get Started Free",
         "finePrint": "Free forever, with room for {starterProducts} · No hidden fees"
     },
+    "home": {
+        "hero": {
+            "subtitle": "Chat on WhatsApp and the order writes itself. The vendor, the delivery agency and the delivery agent each keep their own copy, and each gets paid."
+        },
+        "receipt": {
+            "aria": "Example: a WhatsApp chat writing itself into an order receipt",
+            "title": "Order receipt",
+            "number": "No.",
+            "example": "Example order · Douala",
+            "item": "WiBuds Pro × 1",
+            "delivery": "Same-day delivery, Douala",
+            "payment": "Paid by Mobile Money",
+            "total": "Total",
+            "stamp": "Confirmed",
+            "copies": {
+                "customer": "Your copy",
+                "vendor": "Vendor copy",
+                "agency": "Agency copy",
+                "agent": "Agent copy"
+            }
+        },
+        "ledger": {
+            "colTime": "Time",
+            "colEntry": "Entry",
+            "colParty": "Party",
+            "colStatus": "Status",
+            "example": "Example times",
+            "parties": {
+                "customer": "Customer",
+                "platform": "Wi-Mall",
+                "vendor": "Vendor",
+                "agency": "Agency",
+                "agent": "Agent"
+            },
+            "status": {
+                "s1": "Received",
+                "s2": "Matched",
+                "s3": "Paid",
+                "s4": "Assigned",
+                "s5": "Delivered",
+                "s6": "Paid out"
+            }
+        },
+        "copies": {
+            "title1": "Four copies.",
+            "title2": "One sale.",
+            "intro": "Every order is written once and kept by everyone it involves. Wi-Mall is the book that holds them together: we don't sell the products and we don't run the deliveries. We connect the independent vendors, agencies and agents who do.",
+            "keepsLabel": "Keeps",
+            "keepsCustomer": "The order and its live tracking, right in the chat",
+            "keepsVendor": "The sale, paid per order",
+            "keepsAgency": "The delivery and its commission",
+            "keepsAgent": "The run, paid per delivery",
+            "customerLink": "How shopping works"
+        },
+        "builtFor": {
+            "signal": "Signal",
+            "sending": "Sending…",
+            "sent": "Sent"
+        }
+    },
     "modal": {
         "title": "How are you joining?",
         "subtitle": "Choose your role to get started with the right onboarding.",
@@ -386,6 +446,9 @@
     },
     "auth": {
         "backToHome": "Back to home",
+        "navHome": "Home",
+        "navMarket": "Market",
+        "switchAria": "Sign in or create an account",
         "welcomeBack": "Welcome back",
         "stepRole": "Role",
         "stepDetails": "Details",
@@ -1052,7 +1115,8 @@
             "allQuestions": "See all the questions",
             "currencyNote": "Prices are in FCFA (XAF), the currency of the market Wi-Mall serves first.",
             "faqShort": "FAQ",
-            "openFormNewTab": "Open the form in a new tab"
+            "openFormNewTab": "Open the form in a new tab",
+            "contents": "Contents"
         },
         "plans": {
             "free": "Free",

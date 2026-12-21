@@ -1114,7 +1114,12 @@ function SummaryRow({
       }}
     >
       <span>{label}</span>
-      <span style={{ fontVariantNumeric: "tabular-nums" }}>{value}</span>
+      <span
+        className={strong ? "cbs-figure" : undefined}
+        style={{ fontVariantNumeric: "tabular-nums", fontSize: strong ? 17 : undefined }}
+      >
+        {value}
+      </span>
     </div>
   );
 }

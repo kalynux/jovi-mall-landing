@@ -221,7 +221,7 @@ export default function NavDropdown({ node, pathname, t }: NavDropdownProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.97 }}
             transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute start-0 mt-3 w-52 glass border border-[var(--border)] rounded-xl shadow-lg overflow-hidden z-50 py-1"
+            className="nav-popover absolute start-0 mt-3 w-52 glass border border-[var(--border)] rounded-xl shadow-lg overflow-hidden z-50 py-1"
           >
             {node.items.map((item, i) => {
               const itemActive =

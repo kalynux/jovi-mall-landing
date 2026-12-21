@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ArrowRight } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import AgenciesIllustration from "@/components/illustrations/AgenciesIllustration.generated";
 import FaqList from "@/components/marketing/FaqList";
 import {
-  CardGrid,
-  CheckList,
-  CtaBand,
-  InfoCard,
-  PageHeader,
+  BackCover,
+  CarbonPage,
+  Chapter,
+  Cover,
+  Entries,
+  More,
+  Note,
+  PartyCopy,
   Prose,
-  RelatedLinks,
-  Section,
-  TEXT_LINK_CLASS,
-  TextLink,
-} from "@/components/marketing/parts";
+  Requirements,
+  SeeAlso,
+} from "@/components/marketing/carbon";
+import RoleCtaButton from "@/components/ui/RoleCtaButton";
 import { LegalLink } from "@/components/legal/LegalLink";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { localeAlternates } from "@/lib/seo/alternates";
@@ -47,11 +50,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/**
+ * The agency's copy: printed on the sky-blue carbon in the agency's ink. The
+ * page argues from money first (where the fee comes from, with the cash-on-
+ * delivery caveat slipped in as a pen note), then lays what an agency runs on
+ * the cloth as one sheet of entries.
+ */
 export default async function AgenciesPage({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
+  // The other namespaces first: the editor's i18n lookup reads each `t()` against
+  // the last namespace declared, and `t` carries nearly every key here.
+  const home = await getTranslations({ locale, namespace: "home" });
+  const role = await getTranslations({ locale, namespace: "agency" });
   const t = await getTranslations({ locale, namespace: "pages" });
   // The free tier's shipment and storage figures come from the live catalogue — see plan-facts.ts.
   const facts = await getPlanFacts(locale);
@@ -78,61 +91,74 @@ export default async function AgenciesPage({ params }: PageProps) {
     <>
       <JsonLd data={breadcrumbJsonLd(locale, trail)} />
 
-      <PageHeader
-        accent="role-agency"
-        eyebrow={t("agencies.eyebrow")}
-        title={t("agencies.title")}
-        lead={t("agencies.lead")}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-        illustration={<AgenciesIllustration />}
-      />
+      <CarbonPage party="agency">
+        <Cover
+          title={t("agencies.title")}
+          lead={t("agencies.lead")}
+          crumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} tone="cloth" />}
+          actions={
+            <>
+              <RoleCtaButton
+                role="agency"
+                fallbackLabel={t("common.ctaAgency")}
+                variant="ink"
+                size="md"
+                showArrow
+                className="mk-btn-paper"
+              />
+              <Link href="/pricing#agencies" className="cb-link">
+                {t("common.ctaPricing")}
+                <ArrowRight className="cb-arrow h-4 w-4" aria-hidden="true" />
+              </Link>
+            </>
+          }
+          aside={
+            <PartyCopy
+              party="agency"
+              tab={home("receipt.copies.agency")}
+              lines={(["dispatch", "tracking", "payout"] as const).map((k) => ({
+                title: role(`benefits.${k}`),
+              }))}
+              keepsLabel={home("copies.keepsLabel")}
+              keeps={home("copies.keepsAgency")}
+              stamp={home("ledger.status.s4")}
+            />
+          }
+        />
 
-      <div className="role-agency">
-        <Section title={t("agencies.money.title")}>
+        <Chapter id="money" title={t("agencies.money.title")} layout="split">
           <Prose
+            lead
             paragraphs={[t("agencies.money.p1"), t("agencies.money.p2"), t("agencies.money.p3")]}
           />
-          <p className="mt-6 max-w-2xl rounded-2xl border border-[var(--border)] bg-[var(--surface-glass)] p-4 text-sm leading-relaxed text-[var(--text-muted)]">
-            {t("agencies.money.codNote")}
-          </p>
-        </Section>
+          <Note>{t("agencies.money.codNote")}</Note>
+        </Chapter>
 
-        <Section title={t("agencies.run.title")} tone="subtle">
-          <CardGrid columns={3}>
-            {capabilities.map((item) => (
-              <InfoCard key={item.title} title={item.title} body={item.body} />
-            ))}
-          </CardGrid>
-        </Section>
+        <Chapter id="what-you-run" tone="cloth" title={t("agencies.run.title")}>
+          <div className="cb-sheet mk-sheet">
+            <Entries items={capabilities} columns={2} />
+          </div>
+        </Chapter>
 
-        <Section title={t("agencies.capacity.title")}>
-          <Prose paragraphs={[t("agencies.capacity.p1", facts), t("agencies.capacity.p2")]} />
-          <p className="mt-5 text-sm">
-            <TextLink href="/pricing#agencies">{t("common.ctaPricing")}</TextLink>
-          </p>
-        </Section>
+        <Chapter id="capacity" title={t("agencies.capacity.title")} layout="split">
+          <Prose lead paragraphs={[t("agencies.capacity.p1", facts), t("agencies.capacity.p2")]} />
+          <More href="/pricing#agencies">{t("common.ctaPricing")}</More>
+        </Chapter>
 
-        <Section title={t("agencies.start.title")} tone="subtle">
-          <CheckList items={start} columns={1} />
-          <p className="mt-6 text-sm leading-relaxed text-[var(--text-secondary)]">
+        <Chapter id="start" title={t("agencies.start.title")} layout="split">
+          <Requirements items={start}>
             {t.rich("agencies.start.legal", {
-                agreement: (chunks) => (
-                  <LegalLink doc="delivery-partner-agreement" className={TEXT_LINK_CLASS}>
-                    {chunks}
-                  </LegalLink>
-                ),
-              })}
-          </p>
-        </Section>
+              agreement: (chunks) => <LegalLink doc="delivery-partner-agreement">{chunks}</LegalLink>,
+            })}
+          </Requirements>
+        </Chapter>
 
-        <Section title={t("agencies.faqTitle")}>
-          <FaqList items={faqItems} />
-          <p className="mt-6 text-sm">
-            <TextLink href="/faq">{t("common.allQuestions")}</TextLink>
-          </p>
-        </Section>
+        <Chapter id="questions" title={t("agencies.faqTitle")}>
+          <FaqList items={faqItems} variant="carbon" />
+          <More href="/faq">{t("common.allQuestions")}</More>
+        </Chapter>
 
-        <RelatedLinks
+        <SeeAlso
           title={t("common.keepReading")}
           links={[
             { href: "/agents", label: t("nav.agents"), body: t("pricing.agent.lead") },
@@ -141,7 +167,7 @@ export default async function AgenciesPage({ params }: PageProps) {
           ]}
         />
 
-        <CtaBand
+        <BackCover
           title={t("agencies.cta.title")}
           body={t("agencies.cta.body", facts)}
           finePrint={t("agencies.cta.finePrint", facts)}
@@ -149,7 +175,7 @@ export default async function AgenciesPage({ params }: PageProps) {
           primaryRole="agency"
           secondary={{ href: "/pricing", label: t("common.ctaPricing") }}
         />
-      </div>
+      </CarbonPage>
     </>
   );
 }

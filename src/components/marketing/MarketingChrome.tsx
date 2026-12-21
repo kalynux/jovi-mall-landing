@@ -19,7 +19,7 @@ export default function MarketingChrome() {
 
   return (
     <>
-      <Navbar onGetStarted={() => setModalOpen(true)} />
+      <Navbar onGetStarted={() => setModalOpen(true)} tone="auto" />
       <RoleSelectorModal isOpen={modalOpen} onClose={() => setModalOpen(false)} />
     </>
   );

@@ -1,25 +1,32 @@
 /**
- * The article card, in the three sizes the blog needs.
+ * An article as the blog's register records it, in the three sizes it needs.
  *
  * One component rather than three because the parts are identical and only the
  * arrangement differs — three components would drift the moment the meta line
- * or the category pill changed.
+ * or the category label changed.
  *
- * Mobile first throughout: every variant is a single stacked column on a phone
- * and only becomes something else at `sm` or `lg`. The `featured` variant in
- * particular is a plain card until `lg`, because a side-by-side hero on a
- * 360px screen is two cramped columns, not a feature.
+ *   default  — an entry in the register: the date written in pen, the title,
+ *              the excerpt, the category's printed tab and the reading time,
+ *              with the cover pasted in beside it once there is room. A row on
+ *              ruled paper, not a card in a grid.
+ *   featured — the top sheet, laid on the cloth cover of the index: a page in
+ *              the category's carbon tint, cover first.
+ *   compact  — a tear-off slip, for tight places.
+ *
+ * Mobile first throughout: an entry is one stacked column on a phone and only
+ * gains its date and cover columns at `sm` and `lg` (carbon-blog.css).
  *
  * An async server component so it can read its own labels. It renders inside a
  * `setRequestLocale` subtree and takes its locale from the article itself, so a
  * card cannot be labelled in a different language from the article it points at.
  */
+import { ArrowRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { articlePath } from "@/lib/blog/blog.routes";
 import type { ArticleSummary } from "@/lib/blog/blog.types";
 import { cn } from "@/lib/utils";
-import ArticleMeta from "./ArticleMeta";
+import ArticleMeta, { ArticleDate } from "./ArticleMeta";
 import CoverArt from "./CoverArt";
 
 export type CardVariant = "default" | "featured" | "compact";
@@ -27,11 +34,10 @@ export type CardVariant = "default" | "featured" | "compact";
 /**
  * The cover well.
  *
- * A real cover renders as a plain `<img>` rather than `next/image`: no article
- * ships one today, and adding a remote host to `next.config.ts` for an image
- * that does not exist yet is configuration written against a guess. `width` and
- * `height` are required by the content model precisely so this reserves its
- * space and does not shift the layout when it loads.
+ * A real cover renders as a plain `<img>` rather than `next/image`: no remote
+ * host is configured in `next.config.ts` for the CDN the covers live on, and
+ * `width`/`height` are required by the content model precisely so this
+ * reserves its space and does not shift the layout when it loads.
  */
 function Cover({
   article,
@@ -43,7 +49,7 @@ function Cover({
   className?: string;
 }) {
   return (
-    <div className={cn("relative overflow-hidden bg-[var(--bg-subtle)]", className)}>
+    <div className={cn("cbj-coverwell", className)}>
       {article.cover ? (
         // eslint-disable-next-line @next/next/no-img-element -- see the note above
         <img
@@ -51,26 +57,23 @@ function Cover({
           alt={article.cover.alt}
           width={article.cover.width}
           height={article.cover.height}
-          loading="lazy"
+          loading={variant === "featured" ? "eager" : "lazy"}
           decoding="async"
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-          
         />
       ) : (
-        <CoverArt
-          seed={article.id}
-          variant={variant === "featured" ? "hero" : "card"}
-          className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]"
-        />
+        <CoverArt seed={article.id} variant={variant === "featured" ? "hero" : "card"} />
       )}
-
-      {/* A solid ink tag needs no drop shadow to survive a cover: the old
-          shadow-sm was 5% black under a translucent surface pill, and it is
-          the white-on-ink fill, not the shadow, that does the work here. */}
-      <span className="tag absolute start-3 top-3">
-        {article.category.label}
-      </span>
     </div>
+  );
+}
+
+/** The category as a printed tab: the party's swatch and its name. */
+export function CategoryMark({ label, className }: { label: string; className?: string }) {
+  return (
+    <span className={cn("cbj-cat", className)}>
+      <i className="cb-swatch" aria-hidden="true" />
+      <span className="cb-print">{label}</span>
+    </span>
   );
 }
 
@@ -90,103 +93,61 @@ export default async function ArticleCard({
   const readingLabel = t("readTime", { minutes: article.readingMinutes });
   const href = articlePath(article.slug);
 
-  /* ─── Compact: a text row, for sidebars and prev/next ──────────────────── */
+  /* ─── Compact: a tear-off slip ─────────────────────────────────────────── */
   if (variant === "compact") {
     return (
-      <Link
-        href={href}
-        className={cn(
-          "group flex flex-col gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-role-soft",
-          article.category.accent
-        )}
-      >
-        <span className="tag self-start">
-          {article.category.label}
-        </span>
-        <Heading className="font-display text-sm font-semibold leading-snug text-[var(--text-primary)] transition-colors group-hover:text-role">
-          {article.title}
-        </Heading>
-        <ArticleMeta
-          locale={article.locale}
-          publishedAt={article.publishedAt}
-          readingLabel={readingLabel}
-        />
+      <Link href={href} className={cn("cbj-slip", article.category.accent)}>
+        <CategoryMark label={article.category.label} />
+        <Heading className="cbj-slip__title">{article.title}</Heading>
+        <ArticleMeta locale={article.locale} publishedAt={article.publishedAt} readingLabel={readingLabel} />
       </Link>
     );
   }
 
-  /* ─── Featured: stacked on phones, side by side from lg ────────────────── */
+  /* ─── Featured: the top sheet on the cover ─────────────────────────────── */
   if (variant === "featured") {
     return (
-      <Link
-        href={href}
-        className={cn(
-          "card group grid overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-role-soft hover:shadow-lg lg:grid-cols-2",
-          article.category.accent
-        )}
-      >
-        <Cover article={article} variant="featured" className="aspect-[16/10] lg:aspect-auto lg:h-full" />
-        <div className="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
-          <Heading className="font-display text-2xl font-bold leading-tight text-[var(--text-primary)] transition-colors group-hover:text-role sm:text-3xl">
-            {article.title}
-          </Heading>
-          <p className="mt-4 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-            {article.excerpt}
-          </p>
-          <ArticleMeta
-            className="mt-6"
-            locale={article.locale}
-            publishedAt={article.publishedAt}
-            readingLabel={readingLabel}
-          />
-          <span
-            aria-hidden="true"
-            className="mt-5 inline-flex items-center gap-1.5 font-display text-sm font-semibold text-role"
-          >
-            {t("readArticle")}
-            <svg
-              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M3 8h10M9 4l4 4-4 4" />
-            </svg>
-          </span>
+      <Link href={href} className={cn("cb-sheet cbj-feature", article.category.accent)}>
+        <Cover article={article} variant="featured" className="cbj-feature__cover" />
+        <div className="cbj-feature__body">
+          <CategoryMark label={article.category.label} />
+          <Heading className="cb-display cbj-feature__title">{article.title}</Heading>
+          <p className="cbj-feature__excerpt">{article.excerpt}</p>
+          <div className="cbj-feature__foot">
+            <ArticleMeta locale={article.locale} publishedAt={article.publishedAt} readingLabel={readingLabel} />
+            <span aria-hidden="true" className="cbj-feature__more">
+              {t("readArticle")}
+              <ArrowRight className="cb-arrow h-4 w-4" />
+            </span>
+          </div>
         </div>
       </Link>
     );
   }
 
-  /* ─── Default: the grid card ───────────────────────────────────────────── */
+  /* ─── Default: an entry in the register ────────────────────────────────── */
   return (
-    <Link
-      href={href}
-      className={cn(
-        "card group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-role-soft hover:shadow-lg",
-        article.category.accent
-      )}
-    >
-      <Cover article={article} variant="default" className="aspect-[16/10]" />
-      <div className="flex flex-1 flex-col p-5">
-        <Heading className="font-display text-base font-semibold leading-snug text-[var(--text-primary)] transition-colors group-hover:text-role">
-          {article.title}
+    <article className={cn("cbj-entry", article.category.accent)}>
+      <div className="cbj-entry__date">
+        <ArticleDate locale={article.locale} publishedAt={article.publishedAt} />
+      </div>
+      <div className="cbj-entry__body">
+        <Heading className="cb-display cbj-entry__title">
+          {/* The title is the link; its ::after stretches over the whole entry,
+              so the row is one target without nesting a block in an anchor. */}
+          <Link href={href} className="cbj-entry__link">
+            {article.title}
+          </Link>
         </Heading>
         {/* Clamped rather than truncated in the data, so the full excerpt is
-            still in the HTML for the crawler and for a card that has room. */}
-        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[var(--text-muted)]">
-          {article.excerpt}
-        </p>
-        <ArticleMeta
-          className="mt-auto pt-4"
-          locale={article.locale}
-          publishedAt={article.publishedAt}
-          readingLabel={readingLabel}
-        />
+            still in the HTML for the crawler and for a row that has room. */}
+        <p className="cbj-entry__excerpt">{article.excerpt}</p>
+        <div className="cbj-entry__meta">
+          <CategoryMark label={article.category.label} />
+          <span className="cb-print cbj-entry__read">{readingLabel}</span>
+        </div>
       </div>
-    </Link>
+      <Cover article={article} variant="default" className="cbj-entry__cover" />
+    </article>
   );
 }

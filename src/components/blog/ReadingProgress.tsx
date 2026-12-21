@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A hairline progress bar under the navbar, tracking position through the
+ * A ballpoint line under the navbar, tracking position through the
  * article body.
  *
  * Measured against the article element rather than the document, so the header,
@@ -57,13 +57,11 @@ export default function ReadingProgress({ targetId }: { targetId: string }) {
     // Purely decorative duplicate of information the scrollbar already conveys,
     // so it is hidden from assistive technology rather than exposed as a
     // progressbar nobody asked for.
-    <div
-      aria-hidden="true"
-      className="fixed inset-x-0 top-16 z-40 h-0.5 bg-transparent lg:top-[4.5rem]"
-    >
+    <div aria-hidden="true" className="cbj-progress fixed inset-x-0 top-16 z-40 h-[3px] lg:top-[4.5rem]">
+      {/* Ballpoint ink (carbon-blog.css), the reader's pen moving down the page. */}
       <div
         ref={bar}
-        className="h-full origin-left bg-gradient-to-r from-primary-600 to-primary-400 rtl:origin-right"
+        className="cbj-progress__ink h-full origin-left rtl:origin-right"
         style={{ transform: "scaleX(0)" }}
       />
     </div>

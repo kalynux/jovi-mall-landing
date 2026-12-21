@@ -3,47 +3,26 @@
  * Auth chrome — minimal, no landing Navbar.
  *
  * Two shapes share this shell:
- *  - /login and /register render AuthSplitShell, a full-width two-pane card that
- *    carries its own logo and locale/theme controls. This shell therefore gives
- *    them the background and nothing else — a second header would duplicate the
- *    brand row already inside the card.
- *  - every other auth route (add-role, verify-email, auth-me) keeps the original
- *    single centred AuthCard under a plain header.
+ *  - /login and /register render AuthSplitShell, which carries its own bar
+ *    (logo, Home, Market, locale/theme). This shell gives them the Carbon Book
+ *    root and its cloth and nothing else — a second header would duplicate it.
+ *  - every other auth route (add-role, verify-email, auth-me, forgot-password)
+ *    gets the same cloth and AuthBar here, with its AuthCard as one sheet.
  *
- * "use client" is required to render AuthPageControls (uses useTheme / useLocale)
- * and to read the pathname. It lives here rather than on the route layout so
+ * Both are the Carbon Book (components/auth/carbon-auth.css). `auth-frame`
+ * keeps the app's safe-area insets.
+ *
+ * "use client" is required to read the pathname. It lives here rather than on the route layout so
  * that layout can stay a server component and export the noindex metadata.
  */
-import { Link } from "@/i18n/navigation";
 import { usePathname } from "@/i18n/navigation";
-import WiMallMark from "@/components/brand/WiMallMark.generated";
-import { homePath, normalizePath } from "@/lib/shop/shop.routes";
-import { BRAND } from "@/lib/constants";
-import AuthPageControls from "@/components/auth/AuthPageControls";
-import { useTranslations } from "next-intl";
+import { normalizePath } from "@/lib/shop/shop.routes";
+import AuthBar from "@/components/auth/AuthBar";
 
 /** Routes whose page supplies its own full-bleed shell. */
 const SPLIT_ROUTES = ["/login", "/register"];
 
-/** Aurora-style ambient wash, shared by both shapes. */
-function AuthBackdrop() {
-  return (
-    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_-10%,rgba(13,160,107,0.14)_0%,transparent_70%)]" />
-      <div
-        className="aurora-blob aurora-a -top-[15%] -left-[10%] h-[55vh] w-[55vh]"
-        style={{ background: "var(--aurora-1)" }}
-      />
-      <div
-        className="aurora-blob aurora-c bottom-[-20%] right-[-8%] h-[50vh] w-[50vh]"
-        style={{ background: "var(--aurora-3)" }}
-      />
-    </div>
-  );
-}
-
 export default function AuthShell({ children }: { children: React.ReactNode }) {
-  const t = useTranslations("auth");
   const pathname = usePathname();
   /**
    * Normalised, and it has to be.
@@ -61,41 +40,24 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
 
   if (isSplit) {
     return (
-      <div className="min-h-screen bg-[var(--bg-app)]">
-        <AuthBackdrop />
-        <main className="flex min-h-screen items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
-          {children}
-        </main>
-      </div>
+      // The Carbon Book: the screen is the cloth cover and AuthSplitShell lays
+      // the form on it as a sheet (components/auth/carbon-auth.css).
+      <main id="main-content" className="cb cb-auth auth-frame">
+        <div className="cb-cloth cb-auth__cloth" aria-hidden="true" />
+        {children}
+      </main>
     );
   }
 
+  // Every other auth screen: the same cloth and bar, and the page's AuthCard
+  // as a single sheet on it.
   return (
-    <div className="auth-frame min-h-screen bg-[var(--bg)] flex flex-col">
-      {/* Top bar */}
-      <header className="flex items-center justify-between px-6 py-4 flex-shrink-0">
-        {/* Logo */}
-        <Link
-          href={homePath()}
-          className="flex items-center gap-2 group"
-          aria-label={t("backToHome")}
-        >
-          <WiMallMark className="w-8 h-8 group-hover:scale-110 transition-transform duration-200" />
-          <span className="font-display font-bold text-lg tracking-tight text-[var(--text-primary)]">
-            {BRAND.name}
-          </span>
-        </Link>
-
-        {/* Right: language switcher + theme toggle */}
-        <AuthPageControls />
-      </header>
-
-      {/* Page area */}
-      <main className="flex-1 flex items-center justify-center px-4 py-8">
-        <AuthBackdrop />
-
-        <div className="w-full max-w-lg">{children}</div>
-      </main>
-    </div>
+    <main id="main-content" className="cb cb-auth auth-frame">
+      <div className="cb-cloth cb-auth__cloth" aria-hidden="true" />
+      <AuthBar />
+      <div className="cb-auth__single" data-play="true">
+        {children}
+      </div>
+    </main>
   );
 }

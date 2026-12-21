@@ -27,8 +27,8 @@ function isExternal(href: string): boolean {
   return /^https?:\/\//i.test(href) || href.startsWith("//");
 }
 
-const LINK_CLASS =
-  "font-medium text-role underline decoration-[color-mix(in_srgb,var(--role)_45%,transparent)] underline-offset-4 transition-colors hover:decoration-[var(--role)]";
+/** Ballpoint ink, underlined in the same ink: see `.cbj-a` in carbon-blog.css. */
+const LINK_CLASS = "cbj-a";
 
 export default function RichText({ nodes }: { nodes: RichTextNodes }) {
   return (
@@ -58,14 +58,14 @@ export default function RichText({ nodes }: { nodes: RichTextNodes }) {
         let content = <>{node.text}</>;
         if (node.code) {
           content = (
-            <code className="rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[0.9em] text-[var(--text-primary)]">
+            <code className="cbj-code">
               {content}
             </code>
           );
         }
         if (node.italic) content = <em>{content}</em>;
         if (node.bold) {
-          content = <strong className="font-semibold text-[var(--text-primary)]">{content}</strong>;
+          content = <strong className="cbj-strong">{content}</strong>;
         }
 
         return <Fragment key={i}>{content}</Fragment>;

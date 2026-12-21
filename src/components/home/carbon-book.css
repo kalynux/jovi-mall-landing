@@ -1,0 +1,1030 @@
+/* ============================================================================
+   The Carbon Book: the home page's visual world.
+
+   One WhatsApp chat writes an order through four carbon copies, and every party
+   keeps its own. The page is built from the things that idea is made of:
+
+   • emerald book-cloth (the brand green) for the cover: hero, copies, close;
+   • ruled paper for the pages in between;
+   • one tint per party: white original (customer), mint (vendor), sky
+     (agency), canary (agent). Each tint also drives that party's ink, so a
+     section's every accent comes from one token;
+   • ballpoint-blue entries, rubber stamps for states, and ONE red margin rule
+     that runs the whole page and that every section hangs from.
+
+   Everything is scoped under `.cb` except the navbar tone, which lives outside
+   that tree. Loaded site-wide from app/[locale]/layout.tsx, so any page joins
+   the world by wrapping its content in `.cb`; nothing applies outside one. Selectors are two classes deep on purpose: it
+   lets these rules outrank single Tailwind utilities on shared components
+   (CTAButton, LinkButton) without !important.
+
+   ⚠ Never hand-write `-webkit-backdrop-filter` here (Lightning CSS then drops
+   the standard property). Nothing below uses backdrop-filter at all.
+   ========================================================================== */
+
+.cb {
+  --cloth: #066844;
+  --cloth-deep: #043d28;
+  --canary: #fbe7a1;
+  --paper: #ffffff;
+  --paper-edge: #e6e4de;
+
+  /* One tint per party, and the ink mixed for it. */
+  --t-customer: #ffffff;
+  --t-vendor: #d9f2e3;
+  --t-agency: #dce7f7;
+  --t-agent: #fbebb5;
+  --i-customer: #0b6b45;
+  --i-vendor: #066844;
+  --i-agency: #1e4fb8;
+  --i-agent: #8a4a06;
+  --i-platform: #066844;
+
+  --ink: #1a1915;
+  --ink-2: #45423a;
+  --ink-3: #66625a;
+  --ballpoint: #24358f;
+  --stamp: #c23a2b;
+  --margin: #d8503e;
+  --rule: #d9e3f1;
+
+  --sheet-shadow: 0 1px 1px rgba(26, 25, 21, 0.06), 0 22px 44px -22px rgba(26, 25, 21, 0.5);
+
+  /* The margin rule's position, and everything else aligns to it. */
+  --gutter: clamp(0.75rem, 4vw, 3rem);
+  --wrap: 82rem;
+  --margin-x: max(var(--gutter), calc((100% - var(--wrap)) / 2 + var(--gutter)));
+  --indent: clamp(0.875rem, 2.6vw, 2.75rem);
+
+  position: relative;
+  color: var(--ink);
+  background: var(--paper);
+  overflow-x: clip;
+}
+
+html.dark .cb {
+  --cloth: #05573a;
+  --cloth-deep: #022a1b;
+  --paper: #1b1a15;
+  --paper-edge: #33322a;
+  --t-customer: #24231d;
+  --t-vendor: #172a20;
+  --t-agency: #19212e;
+  --t-agent: #2c2717;
+  --i-customer: #6fdcaf;
+  --i-vendor: #6fdcaf;
+  --i-agency: #93b9ff;
+  --i-agent: #f2c260;
+  --i-platform: #6fdcaf;
+  --ink: #f3f1ea;
+  --ink-2: #d9d6cb;
+  --ink-3: #aaa69a;
+  --ballpoint: #aebcff;
+  --stamp: #f2826f;
+  --margin: #e0624f;
+  --rule: rgba(174, 188, 255, 0.1);
+  --sheet-shadow: 0 1px 1px rgba(0, 0, 0, 0.5), 0 22px 44px -22px rgba(0, 0, 0, 0.9);
+}
+
+/* Dark theme, on the cloth: the cover stays emerald, so the sheets laid on it
+   stay paper (dimmed), with their light-theme tints and inks. Only the ruled
+   page grounds between the cloth sections go dark. Re-pointed on the sheet
+   elements themselves, so their `var(--t-*)` references resolve to these. */
+html.dark .cb .cb-cloth :is(.cb-book, .cb-sheet) {
+  --paper: #ecebe5;
+  --paper-edge: #d6d3ca;
+  --t-customer: #ecebe5;
+  --t-vendor: #cfe5d8;
+  --t-agency: #d3ddee;
+  --t-agent: #eedfa9;
+  --i-customer: #0b6b45;
+  --i-vendor: #066844;
+  --i-agency: #1e4fb8;
+  --i-agent: #8a4a06;
+  --i-platform: #066844;
+  --ink: #1a1915;
+  --ink-2: #45423a;
+  --ink-3: #66625a;
+  --ballpoint: #24358f;
+  --stamp: #c23a2b;
+  --rule: #d4dbe6;
+  --sheet-shadow: 0 1px 1px rgba(0, 0, 0, 0.35), 0 22px 44px -22px rgba(0, 0, 0, 0.85);
+}
+html.dark .cb .cb-cloth .cb-bubble--customer { background: #d9fdd3; color: #1f2c26; }
+html.dark .cb .cb-cloth .cb-bubble--ai { background: #e2e0d9; color: #1f2c26; }
+html.dark .cb .cb-cloth .cb-sheet .cb-btn--ink { color: #fff; }
+html.dark .cb .cb-cloth .cb-sheet .cb-btn--ink:hover { background: color-mix(in srgb, var(--role-ink) 86%, #000); }
+
+/* ── The one line ──────────────────────────────────────────────────────────
+   A notebook's red margin, from the top of the cover to the bottom of the back
+   cover. Painted above the section backgrounds (z 3) and below nothing that
+   matters, because no content crosses it: every section's content starts
+   `--indent` past it. */
+.cb::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: var(--margin-x);
+  width: 2px;
+  background: var(--margin);
+  opacity: 0.9;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.cb .cb-wrap {
+  width: 100%;
+  padding-inline-start: calc(var(--margin-x) + var(--indent));
+  padding-inline-end: var(--margin-x);
+}
+
+.cb .cb-section {
+  position: relative;
+  padding-block: clamp(4.5rem, 10vw, 8.5rem);
+}
+
+/* ── Materials ─────────────────────────────────────────────────────────── */
+
+/* Book-cloth: a static weave plus two soft light falls. Painted once, no
+   animation, no blur, no blend mode: it costs an entry-level phone nothing.
+   The cloth also re-points the shared colour variables, so shared components
+   placed on it (ChatPill, RoleCtaButton errors) read light-on-dark. */
+.cb-cloth {
+  position: relative;
+  color: #fff;
+  background-color: var(--cloth);
+  background-image:
+    radial-gradient(120% 70% at 8% 0%, rgba(255, 255, 255, 0.1), transparent 55%),
+    radial-gradient(90% 60% at 100% 100%, rgba(0, 0, 0, 0.3), transparent 62%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.075) 0 1px, transparent 1px 3px);
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.88);
+  --text-muted: rgba(234, 248, 240, 0.78);
+  --border: rgba(255, 255, 255, 0.3);
+  --surface-glass: rgba(255, 255, 255, 0.07);
+  --accent-light: rgba(255, 255, 255, 0.12);
+}
+.cb-cloth--deep { background-color: var(--cloth-deep); }
+
+/* Ruled paper. Faint enough to read as a page, never as a pattern. */
+.cb-paper {
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px);
+  background-position: 0 14px;
+}
+
+/* ── Type ──────────────────────────────────────────────────────────────── */
+
+.cb .cb-display {
+  font-family: var(--font-archivo), var(--font-display);
+  font-variation-settings: "wdth" 68;
+  font-stretch: 68%;
+  font-weight: 820;
+  line-height: 0.9;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  color: inherit;
+}
+.cb .cb-print {
+  font-family: var(--font-archivo), var(--font-display);
+  font-variation-settings: "wdth" 88;
+  font-stretch: 88%;
+  font-weight: 700;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.cb .cb-pen {
+  font-family: var(--font-pen), "Segoe Print", "Bradley Hand", cursive;
+  color: var(--ballpoint);
+  font-size: 1.12em;
+  line-height: 1.15;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.cb .cb-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.cb .cb-h2 { font-size: clamp(2.75rem, 7.4vw, 6rem); }
+.cb .cb-h3 { font-size: clamp(2rem, 4.2vw, 3.25rem); }
+.cb .cb-lede {
+  margin-top: 1.25rem;
+  max-width: 40rem;
+  font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.cb-cloth .cb-lede { color: rgba(236, 249, 242, 0.9); }
+.cb .cb-hl { color: var(--canary); font-style: normal; }
+.cb-paper .cb-hl { color: var(--cloth); }
+html.dark .cb-paper .cb-hl { color: #6fdcaf; }
+
+/* Arabic: none of the Latin faces carry it, and condensed caps, tracking and
+   uppercase all mean nothing (or worse) in a joined script. Unlayered and
+   placed after the rules above, so it wins on source order. */
+:lang(ar) .cb .cb-display,
+:lang(ar) .cb .cb-print,
+:lang(ar) .cb .cb-pen {
+  font-family: "Segoe UI", Tahoma, "Arabic Typesetting", system-ui, sans-serif;
+  font-variation-settings: normal;
+  font-stretch: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:lang(ar) .cb .cb-display { line-height: 1.3; font-weight: 800; }
+:lang(ar) .cb .cb-hero__title { line-height: 1.15; }
+/* globals.css sets `:lang(ar) { line-height: 1.8 }` on every element, so the
+   spans inside a heading would ignore the heading’s own leading. */
+:lang(ar) .cb :is(.cb-display, .cb-h2, .cb-h3) :is(span, em) { line-height: inherit; }
+:lang(ar) .cb .cb-print { font-size: 0.75rem; }
+:lang(ar) .cb .cb-pen { font-size: 1em; font-weight: 600; }
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+
+.cb .cb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.5rem;
+  padding: 0 1.6rem;
+  border: 0;
+  border-radius: 3px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+.cb .cb-btn:active { transform: translateY(0) scale(0.98); }
+.cb .cb-btn:focus-visible { outline: 3px solid var(--canary); outline-offset: 3px; }
+.cb-paper .cb-btn:focus-visible { outline-color: var(--ballpoint); }
+.cb .cb-btn .cb-arrow { transition: transform var(--dur-base) var(--ease-out); }
+.cb .cb-btn:hover .cb-arrow { transform: translateX(3px); }
+[dir="rtl"] .cb .cb-arrow { transform: scaleX(-1); }
+[dir="rtl"] .cb .cb-btn:hover .cb-arrow { transform: scaleX(-1) translateX(3px); }
+
+/* A sheet of paper you can press: on the cloth. */
+.cb .cb-btn--paper {
+  background: #ffffff;
+  color: #05523a;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.14), 0 14px 26px -14px rgba(0, 0, 0, 0.65);
+}
+.cb .cb-btn--paper:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12), 0 22px 34px -16px rgba(0, 0, 0, 0.7);
+}
+
+/* A swatch of the cover: on paper. Also the variant RoleCtaButton renders
+   through CTAButton/LinkButton (`variant="ink"`). */
+.cb .cb-btn--ink {
+  background: var(--cloth);
+  color: #ffffff;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18), 0 12px 22px -12px rgba(4, 49, 31, 0.7);
+}
+.cb .cb-btn--ink:hover {
+  background: #075a3c;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16), 0 18px 28px -14px rgba(4, 49, 31, 0.75);
+}
+html.dark .cb .cb-btn--ink { background: #0a7a51; }
+/* On a party's copy the button is stamped in that party's ink. */
+.cb .cb-sheet .cb-btn--ink { background: var(--role-ink); }
+.cb .cb-sheet .cb-btn--ink:hover { background: color-mix(in srgb, var(--role-ink) 86%, #000); }
+html.dark .cb .cb-sheet .cb-btn--ink { background: var(--role-ink); color: #12110d; }
+html.dark .cb .cb-sheet .cb-btn--ink:hover { background: color-mix(in srgb, var(--role-ink) 86%, #fff); }
+html.dark .cb .cb-btn--ink:hover { background: #0d8a5c; }
+
+.cb .cb-btn--wa {
+  background: #25d366;
+  color: #062b17;
+  padding-inline-start: 0.6rem;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.14), 0 12px 22px -12px rgba(18, 140, 126, 0.75);
+}
+.cb .cb-btn--wa:hover { transform: translateY(-2px); background: #2ee070; }
+
+/* The quiet second action: a pen underline, not a second button. */
+.cb .cb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  font-weight: 700;
+  font-size: 1rem;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  text-decoration-color: color-mix(in srgb, var(--role-ink, var(--ballpoint)) 55%, transparent);
+  transition: text-decoration-color var(--dur-fast) var(--ease-out), text-underline-offset var(--dur-fast) var(--ease-out);
+}
+.cb .cb-link:hover { text-decoration-color: var(--role-ink, var(--ballpoint)); text-underline-offset: 4px; }
+.cb .cb-link:focus-visible { outline: 2px solid var(--role-ink, var(--ballpoint)); outline-offset: 4px; border-radius: 2px; }
+.cb .cb-link:hover .cb-arrow { transform: translateX(3px); }
+
+/* ── Sheets, tabs, stamps ──────────────────────────────────────────────── */
+
+.cb .cb-sheet {
+  position: relative;
+  background-color: var(--sheet-bg, var(--paper));
+  color: var(--ink);
+  border-radius: 3px;
+  box-shadow: var(--sheet-shadow);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --border: var(--paper-edge);
+}
+.cb .cb-sheet--customer { --sheet-bg: var(--t-customer); --role-ink: var(--i-customer); }
+.cb .cb-sheet--vendor { --sheet-bg: var(--t-vendor); --role-ink: var(--i-vendor); }
+.cb .cb-sheet--agency { --sheet-bg: var(--t-agency); --role-ink: var(--i-agency); }
+.cb .cb-sheet--agent { --sheet-bg: var(--t-agent); --role-ink: var(--i-agent); }
+
+/* Ruled lines inside a sheet. */
+.cb .cb-ruled > * { border-bottom: 1px solid color-mix(in srgb, var(--role-ink, var(--ballpoint)) 22%, transparent); }
+
+/* The tab a divided copy carries above its top edge. */
+.cb .cb-tab {
+  position: absolute;
+  bottom: 100%;
+  inset-inline-start: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem 0.4rem;
+  border-radius: 3px 3px 0 0;
+  background: var(--sheet-bg);
+  color: var(--role-ink);
+}
+.cb .cb-swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 1px;
+  flex: none;
+  background: var(--sw, var(--role-ink));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+html.dark .cb .cb-swatch { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+
+/* A rubber stamp: double rule, slightly rotated, ink from the party it marks. */
+.cb .cb-stamp {
+  --stamp-rot: -4deg;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.32em 0.6em 0.28em;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  color: var(--stamp-ink, var(--stamp));
+  box-shadow: inset 0 0 0 2px var(--sheet-bg, var(--paper)), inset 0 0 0 3px currentColor;
+  font-family: var(--font-archivo), var(--font-display);
+  font-variation-settings: "wdth" 80;
+  font-stretch: 80%;
+  font-weight: 800;
+  font-size: 0.75rem;
+  line-height: 1.1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(var(--stamp-rot));
+  opacity: 0.94;
+}
+:lang(ar) .cb .cb-stamp {
+  font-family: "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-variation-settings: normal;
+  font-stretch: normal;
+  letter-spacing: 0;
+  font-size: 0.8125rem;
+}
+
+/* ── Motion: write and stamp ───────────────────────────────────────────────
+   One grammar for the whole page: ink is written from the start edge (a
+   clip-path wipe), and states land as a stamp (a short scale thump). */
+@keyframes cb-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes cb-write-rtl { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes cb-stamp {
+  0% { opacity: 0; transform: rotate(var(--stamp-rot)) scale(1.65); }
+  55% { opacity: 1; transform: rotate(var(--stamp-rot)) scale(0.95); }
+  100% { opacity: 0.94; transform: rotate(var(--stamp-rot)) scale(1); }
+}
+/* `translate`, not `transform`: risers include rotated sheets, and a filled
+   transform keyframe would erase their resting rotation for good. */
+@keyframes cb-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+
+.cb .cb-write { animation: cb-write 0.7s var(--ease-out) both; }
+[dir="rtl"] .cb .cb-write { animation-name: cb-write-rtl; }
+.cb .cb-stamp.is-landing { animation: cb-stamp 0.48s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Scroll-written blocks. Content is visible by default: `data-armed` is only
+   set by script, only for a block that starts below the fold, and only when
+   motion is allowed. `data-play` then writes it in. */
+.cb [data-armed="true"]:not([data-play="true"]) .cb-w { clip-path: inset(0 100% 0 0); }
+[dir="rtl"] .cb [data-armed="true"]:not([data-play="true"]) .cb-w { clip-path: inset(0 0 0 100%); }
+.cb [data-armed="true"]:not([data-play="true"]) .cb-w .cb-stamp { opacity: 0; }
+.cb [data-play="true"] .cb-w {
+  animation: cb-write 0.75s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+[dir="rtl"] .cb [data-play="true"] .cb-w { animation-name: cb-write-rtl; }
+.cb [data-play="true"] .cb-w .cb-stamp {
+  animation: cb-stamp 0.48s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 110ms + 520ms);
+}
+.cb [data-armed="true"]:not([data-play="true"]) .cb-rise { opacity: 0; translate: 0 14px; }
+.cb [data-play="true"] .cb-rise {
+  animation: cb-rise 0.7s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb .cb-write,
+  .cb .cb-stamp.is-landing,
+  .cb [data-play="true"] .cb-w,
+  .cb [data-play="true"] .cb-w .cb-stamp,
+  .cb [data-play="true"] .cb-rise { animation: none !important; }
+  .cb .cb-btn, .cb .cb-arrow, .cb .cb-copy { transition: none !important; }
+}
+
+/* ══ 1. Hero: the receipt book on the cover ══════════════════════════════ */
+
+.cb .cb-hero {
+  padding-top: clamp(6.25rem, 14vw, 8.5rem);
+  padding-bottom: clamp(3.5rem, 8vw, 6rem);
+}
+.cb .cb-hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(3rem, 6vw, 4rem);
+  align-items: center;
+}
+.cb .cb-hero__title {
+  font-size: clamp(3.4rem, 15.5vw, 5.5rem);
+  line-height: 0.86;
+  color: #fff;
+}
+.cb .cb-hero__title span { display: block; }
+.cb .cb-hero__sub {
+  margin-top: 1.5rem;
+  max-width: 34rem;
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  line-height: 1.55;
+  color: rgba(236, 249, 242, 0.92);
+}
+.cb .cb-hero__actions { margin-top: 2rem; }
+/* Matches ChatPill's 60px so the two doors sit as one row. */
+.cb .cb-hero__actions .cb-btn { min-height: 3.75rem; padding-inline: 2rem; font-size: 1.125rem; }
+/* The smallest phones: the pill would otherwise be wider than the screen. */
+@media (max-width: 359.98px) {
+  .cb .cb-hero__actions .cb-chatpill a { gap: 0.5rem; font-size: 1rem; }
+  .cb .cb-hero__actions .cb-chatpill a:not(.flex-row-reverse) { padding-inline-end: 0.75rem; }
+  .cb .cb-hero__actions .cb-chatpill a.flex-row-reverse { padding-inline-start: 0.75rem; }
+  .cb .cb-hero__actions .cb-chatpill svg { width: 38px; height: 38px; }
+}
+
+@media (min-width: 1024px) {
+  .cb .cb-hero { min-height: 100svh; display: flex; align-items: center; }
+  .cb .cb-hero__grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); }
+  .cb .cb-hero__title { font-size: clamp(5rem, 7.4vw, 7.75rem); }
+}
+
+/* The book itself. The three copies sit under the top sheet and show only as
+   strips along its bottom edge, each a little narrower, so the stack reads at
+   a glance and the labels stay horizontal (and therefore mirror in Arabic). */
+.cb .cb-book {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding-bottom: 3.25rem;
+  transform: rotate(var(--book-rot, -1.25deg));
+}
+[dir="rtl"] .cb .cb-book { --book-rot: 1.25deg; }
+@media (min-width: 1024px) {
+  .cb .cb-book { margin-inline: auto 0; --book-rot: 2deg; }
+  [dir="rtl"] .cb .cb-book { --book-rot: -2deg; }
+}
+
+.cb .cb-book__copy {
+  position: absolute;
+  top: 0;
+  bottom: calc(3.25rem - var(--n) * 1.0625rem);
+  inset-inline: calc(var(--n) * 0.45rem);
+  border-radius: 3px;
+  background: var(--sheet-bg);
+  box-shadow: var(--sheet-shadow);
+  z-index: calc(4 - var(--n));
+}
+.cb .cb-book__tab {
+  position: absolute;
+  bottom: 0.2rem;
+  inset-inline-end: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.625rem;
+  color: var(--role-ink);
+}
+.cb .cb-book__tick {
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--role-ink);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.3s var(--ease-out), transform 0.35s var(--ease-out);
+}
+.cb .cb-book__tick[data-on="true"] { opacity: 1; transform: none; }
+
+.cb .cb-book__top {
+  position: relative;
+  z-index: 5;
+  /* The bottom padding is the stamp's landing zone, clear of every entry. */
+  padding: 1.5rem 1.25rem 4.25rem;
+  padding-inline-start: 2.35rem;
+}
+/* The receipt's own margin, a fainter echo of the page's. */
+.cb .cb-book__top::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 1.35rem;
+  width: 1px;
+  background: color-mix(in srgb, var(--margin) 55%, transparent);
+}
+/* Perforation along the top edge, punched in the cover's colour. */
+.cb .cb-book__top::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -3px;
+  height: 7px;
+  background: radial-gradient(circle, var(--cloth) 2.3px, transparent 2.8px) 0 0 / 11px 7px repeat-x;
+}
+.cb .cb-book__body { transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out); }
+.cb .cb-book__body[data-tearing="true"] { opacity: 0; transform: translateY(-10px); }
+
+.cb .cb-book__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid var(--ink);
+}
+.cb .cb-book__title { font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1; text-transform: uppercase; }
+.cb .cb-book__no { font-size: 0.75rem; color: var(--stamp); white-space: nowrap; }
+.cb .cb-book__example { margin-top: 0.55rem; color: var(--ink-3); font-size: 0.625rem; }
+
+.cb .cb-book__chat {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  height: 9.5rem;
+  margin-top: 0.75rem;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 2.25rem);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 2.25rem);
+}
+.cb .cb-bubble {
+  max-width: 86%;
+  padding: 0.45rem 0.65rem;
+  border-radius: 9px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: #1f2c26;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+}
+.cb .cb-bubble--customer { align-self: flex-end; background: #d9fdd3; border-end-end-radius: 2px; }
+.cb .cb-bubble--ai { align-self: flex-start; background: #f1f0ec; border-end-start-radius: 2px; }
+html.dark .cb .cb-bubble--customer { background: #1f4f39; color: #effaf3; }
+html.dark .cb .cb-bubble--ai { background: #33322a; color: #f3f1ea; }
+.cb .cb-typing { display: inline-flex; gap: 3px; align-items: center; padding: 0.6rem 0.7rem; }
+
+.cb .cb-book__lines { margin-top: 0.75rem; }
+.cb .cb-book__line {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.15rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--rule);
+}
+html.dark .cb .cb-book__line { border-bottom-color: rgba(174, 188, 255, 0.16); }
+.cb .cb-book__line .cb-pen { font-size: 1.0625rem; }
+.cb .cb-book__line[data-on="false"] > * { visibility: hidden; }
+.cb .cb-book__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 0.85rem;
+  padding-top: 0.55rem;
+  border-top: 2px solid var(--ink);
+  font-weight: 800;
+}
+.cb .cb-book__total .cb-num { font-size: 1.05rem; font-weight: 700; }
+.cb .cb-book__stampwrap {
+  position: absolute;
+  inset-inline-end: 1.4rem;
+  bottom: 1rem;
+  pointer-events: none;
+}
+.cb .cb-book__stampwrap .cb-stamp { --stamp-rot: -9deg; font-size: 1.35rem; padding: 0.2em 0.5em 0.15em; }
+.cb .cb-book__stampwrap .cb-stamp[data-on="false"] { visibility: hidden; }
+
+/* ══ 2. The ledger: how one order is written down ════════════════════════ */
+
+.cb .cb-ledger { margin-top: clamp(2.5rem, 5vw, 4rem); }
+/* Desktop: the heading holds the start column while the ledger is read. */
+@media (min-width: 1200px) {
+  .cb .cb-ledger-layout { display: grid; grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); gap: 4.5rem; align-items: start; }
+  .cb .cb-ledger-layout__head { position: sticky; top: 7rem; }
+  .cb .cb-ledger-layout .cb-h2 { font-size: clamp(3.25rem, 5vw, 5rem); }
+  .cb .cb-ledger-layout .cb-ledger { margin-top: 0.75rem; }
+}
+.cb .cb-ledger__cols {
+  display: none;
+  color: var(--ink-3);
+  padding-bottom: 0.6rem;
+  border-bottom: 2px solid var(--ink);
+}
+.cb .cb-ledger__phase + .cb-ledger__phase { margin-top: 2.25rem; }
+.cb .cb-ledger__phasehead {
+  padding-block: 0.6rem 0.5rem;
+  color: var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+.cb .cb-ledger__row {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr);
+  grid-template-areas: "time entry" ". meta";
+  column-gap: 0.75rem;
+  row-gap: 0.65rem;
+  padding-block: 1.1rem;
+  border-bottom: 1px solid var(--rule);
+}
+html.dark .cb .cb-ledger__row { border-bottom-color: rgba(174, 188, 255, 0.14); }
+.cb .cb-ledger__time { grid-area: time; font-size: 1.2rem; padding-top: 0.05rem; }
+.cb .cb-ledger__entry { grid-area: entry; }
+.cb .cb-ledger__entry strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.cb .cb-ledger__entry span { display: block; margin-top: 0.25rem; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; }
+.cb .cb-ledger__meta { grid-area: meta; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.cb .cb-ledger__party { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink-2); font-size: 0.9375rem; }
+.cb .cb-ledger__status .cb-stamp { font-size: 0.8125rem; }
+.cb .cb-ledger__foot { margin-top: 1rem; color: var(--ink-3); }
+
+@media (min-width: 768px) {
+  .cb .cb-ledger__cols {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) 7.5rem 8.5rem;
+    column-gap: 1.25rem;
+  }
+  .cb .cb-ledger__row {
+    grid-template-columns: 4.5rem minmax(0, 1fr) 7.5rem 8.5rem;
+    grid-template-areas: "time entry party status";
+    column-gap: 1.25rem;
+    align-items: center;
+  }
+  .cb .cb-ledger__meta { display: contents; }
+  .cb .cb-ledger__party { grid-area: party; }
+  .cb .cb-ledger__status { grid-area: status; justify-self: start; }
+  .cb .cb-ledger__time { font-size: 1.4rem; }
+}
+
+/* ══ 3. Four copies: what each party keeps ═══════════════════════════════ */
+
+.cb .cb-sechead--split { display: grid; gap: 1.5rem; }
+@media (min-width: 1024px) {
+  .cb .cb-sechead--split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 4rem; }
+  .cb .cb-sechead--split .cb-lede { margin-top: 0; }
+}
+
+.cb .cb-copies { margin-top: clamp(4rem, 8vw, 6rem); display: grid; gap: 4.5rem; }
+.cb .cb-copies__row { display: grid; gap: 4.5rem; }
+.cb .cb-copy {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  transform: rotate(var(--rot, 0deg));
+  transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out);
+  scroll-margin-top: 6rem;
+}
+@media (hover: hover) {
+  .cb .cb-copy:hover { transform: rotate(0deg) translateY(-4px); }
+}
+.cb .cb-copy__title { font-size: clamp(2.25rem, 5vw, 3.4rem); color: var(--ink); }
+.cb .cb-copy__title em { font-style: normal; color: var(--role-ink); }
+.cb .cb-copy__sub { margin-top: 0.9rem; color: var(--ink-2); line-height: 1.6; font-size: 1rem; max-width: 36rem; }
+.cb .cb-copy__lines { margin-top: 1.25rem; }
+.cb .cb-copy__lines li { padding-block: 0.8rem; }
+.cb .cb-copy__lines strong { display: block; font-size: 1rem; font-weight: 700; color: var(--ink); }
+.cb .cb-copy__lines span { display: block; margin-top: 0.15rem; font-size: 0.9rem; line-height: 1.5; color: var(--ink-2); }
+.cb .cb-copy__keeps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin-top: 1.25rem;
+}
+.cb .cb-copy__keeps .cb-print { color: var(--role-ink); }
+.cb .cb-copy__keeps .cb-pen { font-size: 1.125rem; line-height: 1.35; }
+.cb .cb-copy__actions { margin-top: 1.5rem; align-items: center; }
+
+/* Tablet: copies lie scattered across the width rather than as one column. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .cb .cb-copies__row > .cb-copy { width: 88%; }
+  .cb .cb-copies__row > .cb-copy:nth-child(even) { margin-inline-start: auto; }
+}
+@media (min-width: 1024px) {
+  .cb .cb-copy--original { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 3.5rem; align-items: start; }
+  .cb .cb-copy--original .cb-copy__lines { margin-top: 0.25rem; }
+  .cb .cb-copies__row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem; align-items: start; }
+  .cb .cb-copies__row > .cb-copy:nth-child(2) { margin-top: 2.5rem; }
+  .cb .cb-copies__row > .cb-copy:nth-child(3) { margin-top: 1rem; }
+  .cb .cb-copies__row .cb-copy__title { font-size: clamp(2.1rem, 3vw, 2.75rem); }
+}
+
+/* ══ 4. Built for you + the stamped promises ═════════════════════════════ */
+
+.cb .cb-built { display: grid; gap: 3rem; }
+@media (min-width: 1024px) {
+  .cb .cb-built { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 5rem; align-items: start; }
+}
+.cb .cb-conditions > div { padding-block: 1.35rem; border-bottom: 1px solid var(--ink); }
+.cb .cb-conditions > div:first-child { border-top: 2px solid var(--ink); }
+.cb .cb-conditions dt { font-size: clamp(1.6rem, 3vw, 2.15rem); line-height: 1; }
+.cb .cb-conditions dd { margin-top: 0.55rem; color: var(--ink-2); line-height: 1.6; max-width: 38rem; }
+
+.cb .cb-signal {
+  margin-top: 2rem;
+  max-width: 24rem;
+  padding: 1rem 1.1rem 0.9rem;
+  --sheet-bg: var(--t-agent);
+  --role-ink: var(--i-agent);
+}
+.cb .cb-signal__top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--ink-2); }
+.cb .cb-signal__bars { display: inline-flex; align-items: flex-end; gap: 2px; margin-inline-end: 0.4rem; }
+.cb .cb-signal__bars i { width: 3px; border-radius: 1px; background: currentColor; transition: opacity 0.45s var(--ease-out); }
+.cb .cb-signal__line {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--role-ink) 30%, transparent);
+}
+.cb .cb-signal__line .cb-pen { font-size: 1.0625rem; }
+.cb .cb-signal__note { margin-top: 0.6rem; color: var(--role-ink); }
+
+.cb .cb-promises { margin-top: clamp(5rem, 10vw, 8rem); }
+.cb .cb-stamps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+  margin-top: 2.5rem;
+  align-items: center;
+  justify-items: start;
+}
+@media (min-width: 560px) { .cb .cb-stamps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .cb .cb-stamps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cb .cb-stamps .cb-stamp {
+  white-space: normal;
+  max-width: 17rem;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  padding: 0.7em 0.9em 0.6em;
+  gap: 0.6em;
+}
+.cb .cb-stamps li:nth-child(1) .cb-stamp { --stamp-rot: -3deg; --stamp-ink: var(--i-vendor); }
+.cb .cb-stamps li:nth-child(2) .cb-stamp { --stamp-rot: 2deg; --stamp-ink: var(--i-agency); }
+.cb .cb-stamps li:nth-child(3) .cb-stamp { --stamp-rot: -1.5deg; --stamp-ink: var(--stamp); }
+.cb .cb-stamps li:nth-child(4) .cb-stamp { --stamp-rot: 3deg; --stamp-ink: var(--i-agent); }
+
+.cb .cb-goals {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--ink);
+  display: grid;
+  gap: 0.75rem;
+}
+.cb .cb-goals ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; }
+.cb .cb-goals li { display: inline-flex; align-items: baseline; gap: 0.5rem; }
+.cb .cb-goals li .cb-pen { font-size: 1.5rem; }
+.cb .cb-goals li span:last-child { color: var(--ink-2); }
+@media (min-width: 768px) {
+  .cb .cb-goals { grid-template-columns: 14rem minmax(0, 1fr); align-items: baseline; }
+}
+
+/* ══ 5. The back cover ═══════════════════════════════════════════════════ */
+
+.cb .cb-cover { overflow: hidden; }
+/* Blind-stamped into the cloth, the way a ledger cover carries its maker’s
+   mark: whole, debossed (multiply darkens; the white face stays as cloth). */
+.cb .cb-cover__emblem {
+  display: none;
+  position: absolute;
+  inset-inline-end: clamp(2rem, 7vw, 7rem);
+  top: 50%;
+  translate: 0 -50%;
+  width: clamp(15rem, 24vw, 21rem);
+  height: auto;
+  filter: grayscale(1) contrast(1.2);
+  mix-blend-mode: multiply;
+  opacity: 0.28;
+  pointer-events: none;
+}
+@media (min-width: 1024px) { .cb .cb-cover__emblem { display: block; } }
+.cb .cb-cover__title { font-size: clamp(3.25rem, 10vw, 7.5rem); max-width: 14ch; }
+.cb .cb-cover__sub { margin-top: 1.5rem; max-width: 34rem; color: rgba(236, 249, 242, 0.9); font-size: 1.125rem; line-height: 1.6; }
+.cb .cb-cover__actions { margin-top: 2.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem 2.25rem; }
+.cb .cb-cover__badge .cb-stamp { --stamp-rot: -5deg; --stamp-ink: var(--canary); --sheet-bg: var(--cloth-deep); font-size: 0.8125rem; white-space: normal; max-width: 22rem; }
+.cb .cb-cover__fine { margin-top: 1.5rem; color: rgba(236, 249, 242, 0.72); font-size: 0.875rem; }
+@media (max-width: 639.98px) {
+  .cb .cb-cover__actions > .cb-btn { width: 100%; }
+}
+
+/* ══ Role cards: four copies to choose from ══════════════════════════════
+   RolePicker (the auth sheets) and the Get Started modal both mark their
+   cards `cb-role-card` + data-role; inside any `.cb` they become the four
+   party copies. */
+
+.cb .cb-role-card {
+  --card-bg: var(--t-customer);
+  --card-ink: var(--i-customer);
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--card-ink) 28%, transparent);
+  background: var(--card-bg);
+  box-shadow: 0 1px 0 rgba(26, 25, 21, 0.05);
+}
+.cb .cb-role-card[data-role="vendor"] { --card-bg: var(--t-vendor); --card-ink: var(--i-vendor); }
+.cb .cb-role-card[data-role="agency"] { --card-bg: var(--t-agency); --card-ink: var(--i-agency); }
+.cb .cb-role-card[data-role="agent"] { --card-bg: var(--t-agent); --card-ink: var(--i-agent); }
+.cb .cb-role-card:hover { background: var(--card-bg); border-color: color-mix(in srgb, var(--card-ink) 55%, transparent); }
+.cb .cb-role-card[aria-pressed="true"] {
+  background: var(--card-bg);
+  border-color: var(--card-ink);
+  box-shadow: inset 0 0 0 1.5px var(--card-ink), 0 10px 22px -16px rgba(26, 25, 21, 0.6);
+}
+.cb .cb-role-card:focus-visible { outline: 2px solid var(--card-ink); outline-offset: 2px; box-shadow: none; }
+.cb .cb-role-card .cb-role-card__icon {
+  border-radius: 3px;
+  background: transparent;
+  border: 1.5px solid var(--card-ink);
+}
+.cb .cb-role-card .cb-role-card__icon svg { color: var(--card-ink); }
+.cb .cb-role-card .cb-role-card__badge {
+  border-radius: 2px;
+  background: transparent;
+  color: var(--card-ink);
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-family: var(--font-archivo), var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+:lang(ar) .cb .cb-role-card .cb-role-card__badge { text-transform: none; letter-spacing: 0; }
+
+/* ══ The Get Started modal, as a sheet ═══════════════════════════════════
+   ModalShell portals it to <body>, outside the page's `.cb`, so the panel
+   carries `cb cb-modal` itself. */
+.cb.cb-modal {
+  border-radius: 4px;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--sheet-shadow), 0 40px 80px -30px rgba(0, 0, 0, 0.55);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --border: var(--paper-edge);
+}
+.cb.cb-modal::before { display: none; }
+.cb .cb-modal__title { font-size: clamp(1.9rem, 6vw, 2.4rem); line-height: 1; color: var(--ink); }
+.cb .cb-modal__link { color: var(--cloth); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+html.dark .cb .cb-modal__link { color: #6fdcaf; }
+
+/* ══ The index tabs (section rail) ═══════════════════════════════════════
+   A register's thumb index on the inline-end edge. Outside `.cb` (it is fixed
+   and rendered as a sibling), hence the own class prefix. */
+.cb-index {
+  position: fixed;
+  inset-inline-end: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cb-index__btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 26px;
+  padding-inline-start: 10px;
+}
+.cb-index__tab {
+  display: block;
+  width: 6px;
+  height: 22px;
+  border-start-start-radius: 2px;
+  border-end-start-radius: 2px;
+  background: rgba(127, 125, 117, 0.55);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+  transition: width 0.25s var(--ease-out), background-color 0.25s var(--ease-out);
+}
+.cb-index__btn:hover .cb-index__tab,
+.cb-index__btn:focus-visible .cb-index__tab { width: 11px; background: rgba(127, 125, 117, 0.85); }
+.cb-index__btn[aria-current="true"] .cb-index__tab { width: 14px; background: #c23a2b; }
+.cb-index__label {
+  position: absolute;
+  inset-inline-end: 22px;
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: #1a1915;
+  color: #fff;
+  font-family: var(--font-archivo), var(--font-display);
+  font-variation-settings: "wdth" 88;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(4px);
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+[dir="rtl"] .cb-index__label { transform: translateX(-4px); }
+.cb-index__btn:hover .cb-index__label,
+.cb-index__btn:focus-visible .cb-index__label { opacity: 1; transform: none; }
+.cb-index__btn:focus-visible { outline: none; }
+.cb-index__btn:focus-visible .cb-index__tab { box-shadow: 0 0 0 2px #24358f; }
+/* Phones: no rail. Any hit area wide enough to tap is wider than the phone
+   gutter, so it would sit over the right edge of full-width buttons. */
+@media (max-width: 767.98px) {
+  .cb-index { display: none; }
+}
+
+/* ══ Navbar on the cover ═════════════════════════════════════════════════
+   The home page's header starts transparent over the emerald cloth, so its
+   shared colour variables are re-pointed light until it scrolls into its
+   usual surface.
+
+   Any other page opts in by giving its first section `cb-top-cloth`: a Navbar
+   with tone="auto" (the marketing frame's) then turns light while unscrolled,
+   and the frame drops the top padding it keeps for the fixed header so the
+   cloth runs up under it. The section must then pad its own top (`.cb-top-cloth`
+   below does). */
+html:has(.cb-top-cloth) #main-content { padding-top: 0; }
+.cb .cb-top-cloth { padding-top: clamp(6.5rem, 14vw, 9rem); }
+.cb-nav-cloth,
+html:has(.cb-top-cloth) .cb-nav-auto {
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.86);
+  --border: rgba(255, 255, 255, 0.3);
+  --accent-light: rgba(255, 255, 255, 0.12);
+  --bg-muted: rgba(255, 255, 255, 0.12);
+}
+.cb-nav-cloth .nav-logo-plate,
+html:has(.cb-top-cloth) .cb-nav-auto .nav-logo-plate {
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 3px;
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.6);
+}
+.cb-nav-cloth .nav-get-started,
+html:has(.cb-top-cloth) .cb-nav-auto .nav-get-started {
+  background-image: none;
+  background-color: #ffffff;
+  color: #05523a;
+  box-shadow: 0 10px 20px -12px rgba(0, 0, 0, 0.7);
+}
+/* The language popover is a light surface even while the header is clear. */
+.cb-nav-cloth .nav-popover,
+html:has(.cb-top-cloth) .cb-nav-auto .nav-popover {
+  --text-primary: var(--text-strong);
+  --text-secondary: var(--text-body);
+  --border: var(--border-strong);
+  --accent-light: var(--brand-subtle);
+  --bg-muted: var(--surface-sunken);
+}

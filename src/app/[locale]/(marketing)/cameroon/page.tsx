@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import CameroonIllustration from "@/components/illustrations/CameroonIllustration.generated";
 import FaqList from "@/components/marketing/FaqList";
 import {
-  CardGrid,
-  CtaBand,
-  DataTable,
-  InfoCard,
-  PageHeader,
+  BackCover,
+  CarbonPage,
+  Chapter,
+  Cover,
+  Entries,
+  LedgerTable,
+  More,
   Prose,
-  Section,
-  TextLink,
-} from "@/components/marketing/parts";
+} from "@/components/marketing/carbon";
 import { breadcrumbJsonLd, serviceAreaJsonLd } from "@/lib/seo/jsonld";
 import { localeAlternates } from "@/lib/seo/alternates";
 import { isLocale, localePath } from "@/i18n/routing";
@@ -45,6 +45,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/**
+ * The register of places. Coverage is a ruled table of the ten regions with
+ * their capitals in pen; the cities that have a page of their own are entered
+ * in a register laid on the cloth, each row a link to that city's page.
+ */
 export default async function CameroonPage({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -77,83 +82,76 @@ export default async function CameroonPage({ params }: PageProps) {
         ]}
       />
 
-      <PageHeader
-        eyebrow={t("country.eyebrow")}
-        title={t("country.title")}
-        lead={t("country.lead")}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-        illustration={<CameroonIllustration />}
-      />
+      <CarbonPage>
+        <Cover
+          title={t("country.title")}
+          lead={t("country.lead")}
+          crumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} tone="cloth" />}
+          actions={
+            <a href="#cities" className="cb-link">
+              {t("country.cities.title")}
+              <ArrowRight className="cb-arrow h-4 w-4" aria-hidden="true" />
+            </a>
+          }
+        />
 
-      <Section title={t("country.why.title")}>
-        <Prose paragraphs={[t("country.why.p1"), t("country.why.p2"), t("country.why.p3")]} />
-      </Section>
+        <Chapter id="why" title={t("country.why.title")} layout="split">
+          <Prose lead paragraphs={[t("country.why.p1"), t("country.why.p2"), t("country.why.p3")]} />
+        </Chapter>
 
-      <Section title={t("country.coverage.title")} lead={t("country.coverage.lead")} tone="subtle">
-        <div className="max-w-2xl">
-          <DataTable
+        <Chapter id="coverage" title={t("country.coverage.title")} lead={t("country.coverage.lead")} layout="split">
+          <LedgerTable
             caption={t("country.coverage.title")}
             head={[t("country.coverage.regionLabel"), t("country.coverage.capitalLabel")]}
             rows={REGIONS.map((region) => [t(`regions.${region.key}`), region.capital])}
+            pen={[1]}
           />
-        </div>
-        <p className="mt-6 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)]">
-          {t("country.coverage.note")}
-        </p>
-      </Section>
+          <p className="mk-fine">{t("country.coverage.note")}</p>
+        </Chapter>
 
-      <Section title={t("country.payments.title")}>
-        <CardGrid columns={4}>
-          <InfoCard
-            title={t("country.payments.mobileTitle")}
-            body={t("country.payments.mobileBody")}
+        <Chapter id="payments" title={t("country.payments.title")}>
+          <Entries
+            columns={2}
+            items={[
+              { title: t("country.payments.mobileTitle"), body: t("country.payments.mobileBody") },
+              { title: t("country.payments.cardTitle"), body: t("country.payments.cardBody") },
+              { title: t("country.payments.codTitle"), body: t("country.payments.codBody") },
+              { title: t("country.payments.currencyTitle"), body: t("country.payments.currencyBody") },
+            ]}
           />
-          <InfoCard title={t("country.payments.cardTitle")} body={t("country.payments.cardBody")} />
-          <InfoCard title={t("country.payments.codTitle")} body={t("country.payments.codBody")} />
-          <InfoCard
-            title={t("country.payments.currencyTitle")}
-            body={t("country.payments.currencyBody")}
-          />
-        </CardGrid>
-      </Section>
+        </Chapter>
 
-      <Section title={t("country.cities.title")} lead={t("country.cities.lead")} tone="subtle">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CITIES.map((city) => (
-            <Link
-              key={city.slug}
-              href={cityPath(city.slug)}
-              className="card p-5 transition-colors hover:border-role-soft"
-            >
-              <p className="tag">
-                {t(`regions.${city.region}`)}
-              </p>
-              <h3 className="mt-2 font-display text-base font-semibold text-[var(--text-primary)]">
-                {city.name}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
-                {t(`cities.${city.slug}.lead`)}
-              </p>
-            </Link>
-          ))}
-        </div>
-      </Section>
+        <Chapter id="cities" tone="cloth" title={t("country.cities.title")} lead={t("country.cities.lead")}>
+          <div className="cb-sheet mk-sheet">
+            <ul className="mk-register">
+              {CITIES.map((city) => (
+                <li key={city.slug}>
+                  <Link href={cityPath(city.slug)}>
+                    <span className="cb-print mk-register__region">{t(`regions.${city.region}`)}</span>
+                    <span className="cb-display mk-register__city">{city.name}</span>
+                    <span className="mk-register__lead">{t(`cities.${city.slug}.lead`)}</span>
+                    <ArrowRight className="cb-arrow" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Chapter>
 
-      <Section title={t("country.faqTitle")}>
-        <FaqList items={faqItems} />
-        <p className="mt-6 text-sm">
-          <TextLink href="/faq">{t("common.allQuestions")}</TextLink>
-        </p>
-      </Section>
+        <Chapter id="questions" title={t("country.faqTitle")}>
+          <FaqList items={faqItems} variant="carbon" />
+          <More href="/faq">{t("common.allQuestions")}</More>
+        </Chapter>
 
-      <CtaBand
-        title={t("country.cta.title")}
-        body={t("country.cta.body")}
-        finePrint={t("country.cta.finePrint")}
-        primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
-        primaryRole="vendor"
-        secondary={{ href: "/agencies", label: t("common.ctaAgency") }}
-      />
+        <BackCover
+          title={t("country.cta.title")}
+          body={t("country.cta.body")}
+          finePrint={t("country.cta.finePrint")}
+          primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
+          primaryRole="vendor"
+          secondary={{ href: "/agencies", label: t("common.ctaAgency") }}
+        />
+      </CarbonPage>
     </>
   );
 }

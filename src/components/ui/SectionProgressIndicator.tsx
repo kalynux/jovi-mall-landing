@@ -1,53 +1,34 @@
 "use client";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
 import { useSectionNav } from "@/components/scroll/SectionNavProvider";
 
 /**
- * Vertical dot rail (desktop + mobile) that reflects and drives the full-page
- * scroll. State comes from SectionNavProvider — no own scroll listener.
+ * The landing page's section rail, drawn as a register's thumb index: one tab
+ * per section on the inline-end edge, the current one pulled out in the
+ * margin's red, its name printed beside it on hover or focus. Styles are
+ * `.cb-index*` in components/home/carbon-book.css.
+ *
+ * State comes from SectionNavProvider; there is no scroll listener here.
  */
 export default function SectionProgressIndicator() {
   const { sections, activeId, scrollToId } = useSectionNav();
 
   return (
-    <nav
-      className="fixed right-3 sm:right-5 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-2"
-      aria-label="Page progress"
-    >
+    <nav className="cb-index" aria-label="Page sections">
       {sections.map(({ id, label }) => {
         const isActive = id === activeId;
         return (
           <button
             key={id}
+            type="button"
             onClick={() => scrollToId(id)}
             aria-label={`Go to ${label}`}
             aria-current={isActive ? "true" : undefined}
-            title={label}
-            className="group relative flex items-center justify-end gap-2 py-0.5"
+            className="cb-index__btn"
           >
-            {/* Label (reveals on hover) */}
-            <span
-              className={cn(
-                "pointer-events-none whitespace-nowrap pr-1 text-[10px] font-display font-semibold",
-                "translate-x-1 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100",
-                isActive ? "text-role" : "text-[var(--text-muted)]"
-              )}
-            >
+            <span className="cb-index__label" aria-hidden="true">
               {label}
             </span>
-
-            {/* Dot */}
-            <motion.span
-              animate={{ height: isActive ? 20 : 6 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className={cn(
-                "w-1.5 flex-shrink-0 rounded-full",
-                isActive
-                  ? "bg-[var(--accent)] shadow-[0_0_10px_var(--accent-glow)]"
-                  : "bg-[var(--accent-glow)] group-hover:bg-[var(--accent)]"
-              )}
-            />
+            <span className="cb-index__tab" aria-hidden="true" />
           </button>
         );
       })}

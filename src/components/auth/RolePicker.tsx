@@ -124,8 +124,12 @@ export default function RolePicker({
                 duration: 0.3,
                 ease: [0.22, 1, 0.36, 1],
               }}
+              // `cb-role-card` + data-role: the Carbon Book sheet on /login and
+              // /register restyles these as the four party copies
+              // (components/auth/carbon-auth.css). Inert anywhere else.
+              data-role={role}
               className={cn(
-                "group relative p-4 rounded-2xl border text-left",
+                "cb-role-card group relative p-4 rounded-2xl border text-start",
                 "transition-all duration-200",
                 isDisabled || isOwned
                   ? "opacity-50 cursor-not-allowed border-[var(--border)] bg-[var(--bg-subtle)]"
@@ -139,10 +143,10 @@ export default function RolePicker({
               )}
             >
               {/* Current role badge — replaces the normal role label badge */}
-              <div className="absolute top-3 right-3 flex flex-col items-end gap-1">
+              <div className="absolute top-3 end-3 flex flex-col items-end gap-1">
                 <div
                   className={cn(
-                    "text-[9px] font-display font-bold px-2 py-0.5 rounded-full",
+                    "cb-role-card__badge text-[9px] font-display font-bold px-2 py-0.5 rounded-full",
                     isWa
                       ? "bg-wa-soft text-wa-dark"
                       : "bg-[var(--accent-light)] text-primary-600"
@@ -164,7 +168,7 @@ export default function RolePicker({
               {/* Icon */}
               <div
                 className={cn(
-                  "w-10 h-10 rounded-xl flex items-center justify-center mb-3",
+                  "cb-role-card__icon w-10 h-10 rounded-xl flex items-center justify-center mb-3",
                   isWa ? "bg-wa-soft" : "bg-[var(--accent-light)]"
                 )}
               >

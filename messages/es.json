@@ -333,6 +333,66 @@
         "ctaPrimary": "Empezar gratis",
         "finePrint": "Gratis para siempre, con espacio para {starterProducts} · Sin cargos ocultos"
     },
+    "home": {
+        "hero": {
+            "subtitle": "Chatea por WhatsApp y el pedido se escribe solo. El vendedor, la agencia de entregas y el repartidor guardan cada uno su copia, y cada uno cobra."
+        },
+        "receipt": {
+            "aria": "Ejemplo: un chat de WhatsApp que se convierte en un recibo de pedido",
+            "title": "Recibo del pedido",
+            "number": "N.º",
+            "example": "Pedido de ejemplo · Douala",
+            "item": "WiBuds Pro × 1",
+            "delivery": "Entrega el mismo día, Douala",
+            "payment": "Pagado con Mobile Money",
+            "total": "Total",
+            "stamp": "Confirmado",
+            "copies": {
+                "customer": "Tu copia",
+                "vendor": "Copia del vendedor",
+                "agency": "Copia de la agencia",
+                "agent": "Copia del repartidor"
+            }
+        },
+        "ledger": {
+            "colTime": "Hora",
+            "colEntry": "Asiento",
+            "colParty": "Parte",
+            "colStatus": "Estado",
+            "example": "Horas de ejemplo",
+            "parties": {
+                "customer": "Cliente",
+                "platform": "Wi-Mall",
+                "vendor": "Vendedor",
+                "agency": "Agencia",
+                "agent": "Repartidor"
+            },
+            "status": {
+                "s1": "Recibido",
+                "s2": "Encontrado",
+                "s3": "Pagado",
+                "s4": "Asignado",
+                "s5": "Entregado",
+                "s6": "Abonado"
+            }
+        },
+        "copies": {
+            "title1": "Cuatro copias.",
+            "title2": "Una venta.",
+            "intro": "Cada pedido se escribe una vez y lo guardan todos los que participan. Wi-Mall es el talonario que los une: no vendemos los productos ni hacemos las entregas. Conectamos a los vendedores, agencias y repartidores independientes que sí lo hacen.",
+            "keepsLabel": "Guarda",
+            "keepsCustomer": "El pedido y su seguimiento en vivo, en el mismo chat",
+            "keepsVendor": "La venta, cobrada por pedido",
+            "keepsAgency": "La entrega y su comisión",
+            "keepsAgent": "El viaje, cobrado por entrega",
+            "customerLink": "Cómo comprar"
+        },
+        "builtFor": {
+            "signal": "Señal",
+            "sending": "Enviando…",
+            "sent": "Enviado"
+        }
+    },
     "modal": {
         "title": "¿Cómo te unes?",
         "subtitle": "Elige tu rol para comenzar con el onboarding correcto.",
@@ -391,6 +451,9 @@
         "customerWaCta": "Continuar en WhatsApp",
         "customerWaBack": "Elegir un rol diferente",
         "backToHome": "Volver al inicio",
+        "navHome": "Inicio",
+        "navMarket": "Mercado",
+        "switchAria": "Iniciar sesión o crear una cuenta",
         "welcomeBack": "Bienvenido de nuevo",
         "stepRole": "Rol",
         "stepDetails": "Datos",
@@ -1052,7 +1115,8 @@
             "allQuestions": "Ver todas las preguntas",
             "currencyNote": "Los precios están en FCFA (XAF), la moneda del mercado al que Wi-Mall sirve primero.",
             "faqShort": "FAQ",
-            "openFormNewTab": "Abrir el formulario en una pestaña nueva"
+            "openFormNewTab": "Abrir el formulario en una pestaña nueva",
+            "contents": "Índice"
         },
         "plans": {
             "free": "Gratis",

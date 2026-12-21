@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ArrowRight } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import AgentsIllustration from "@/components/illustrations/AgentsIllustration.generated";
 import FaqList from "@/components/marketing/FaqList";
 import {
-  CheckList,
-  CtaBand,
-  PageHeader,
+  BackCover,
+  CarbonPage,
+  Chapter,
+  Cover,
+  Ledger,
+  More,
+  PartyCopy,
   Prose,
-  RelatedLinks,
-  Section,
-  StepList,
-  TEXT_LINK_CLASS,
-  TextLink,
-} from "@/components/marketing/parts";
+  Requirements,
+  SeeAlso,
+} from "@/components/marketing/carbon";
+import RoleCtaButton from "@/components/ui/RoleCtaButton";
 import { LegalLink } from "@/components/legal/LegalLink";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { localeAlternates } from "@/lib/seo/alternates";
@@ -46,11 +49,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/**
+ * The agent's copy, on the canary carbon. An agent's day is a run of steps,
+ * so the page opens on them: six entries with their numbers hanging in the
+ * margin. What a delivery pays is then set on the cloth, large, because it is
+ * the question every agent arrives with.
+ */
 export default async function AgentsPage({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
+  // The other namespaces first: the editor's i18n lookup reads each `t()` against
+  // the last namespace declared, and `t` carries nearly every key here.
+  const home = await getTranslations({ locale, namespace: "home" });
+  const role = await getTranslations({ locale, namespace: "agent" });
   const t = await getTranslations({ locale, namespace: "pages" });
   // The free tier's delivery cap comes from the live catalogue — see plan-facts.ts.
   const facts = await getPlanFacts(locale);
@@ -77,58 +90,73 @@ export default async function AgentsPage({ params }: PageProps) {
     <>
       <JsonLd data={breadcrumbJsonLd(locale, trail)} />
 
-      <PageHeader
-        accent="role-agent"
-        eyebrow={t("agents.eyebrow")}
-        title={t("agents.title")}
-        lead={t("agents.lead")}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-        illustration={<AgentsIllustration />}
-      />
+      <CarbonPage party="agent">
+        <Cover
+          title={t("agents.title")}
+          lead={t("agents.lead")}
+          crumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} tone="cloth" />}
+          actions={
+            <>
+              {/* Opens the app dialog rather than navigating; see RoleCtaButton. */}
+              <RoleCtaButton
+                role="agent"
+                fallbackLabel={t("common.ctaAgent")}
+                variant="ink"
+                size="md"
+                showArrow
+                className="mk-btn-paper"
+              />
+              <Link href="/pricing#agents" className="cb-link">
+                {t("common.ctaPricing")}
+                <ArrowRight className="cb-arrow h-4 w-4" aria-hidden="true" />
+              </Link>
+            </>
+          }
+          aside={
+            <PartyCopy
+              party="agent"
+              tab={home("receipt.copies.agent")}
+              lines={(["01", "02", "03"] as const).map((n) => ({
+                title: role(`steps.step${n}Title`),
+                body: role(`steps.step${n}Desc`),
+              }))}
+              keepsLabel={home("copies.keepsLabel")}
+              keeps={home("copies.keepsAgent")}
+              stamp={home("ledger.status.s5")}
+            />
+          }
+        />
 
-      <div className="role-agent">
-        <Section title={t("agents.how.title")} tone="subtle">
-          <StepList steps={steps} />
-        </Section>
+        <Chapter id="how-it-works" title={t("agents.how.title")}>
+          <Ledger steps={steps} hang />
+        </Chapter>
 
-        <Section title={t("agents.earnings.title")}>
+        <Chapter id="earnings" tone="cloth" title={t("agents.earnings.title")}>
           <Prose
-            paragraphs={[
-              t("agents.earnings.p1"),
-              t("agents.earnings.p2"),
-              t("agents.earnings.p3"),
-            ]}
+            lead
+            paragraphs={[t("agents.earnings.p1"), t("agents.earnings.p2"), t("agents.earnings.p3")]}
           />
-        </Section>
+        </Chapter>
 
-        <Section title={t("agents.capacity.title")} tone="subtle">
-          <Prose paragraphs={[t("agents.capacity.p1", facts), t("agents.capacity.p2")]} />
-          <p className="mt-5 text-sm">
-            <TextLink href="/pricing#agents">{t("common.ctaPricing")}</TextLink>
-          </p>
-        </Section>
+        <Chapter id="capacity" title={t("agents.capacity.title")} layout="split">
+          <Prose lead paragraphs={[t("agents.capacity.p1", facts), t("agents.capacity.p2")]} />
+          <More href="/pricing#agents">{t("common.ctaPricing")}</More>
+        </Chapter>
 
-        <Section title={t("agents.start.title")}>
-          <CheckList items={start} columns={1} />
-          <p className="mt-6 text-sm leading-relaxed text-[var(--text-secondary)]">
+        <Chapter id="start" title={t("agents.start.title")} layout="split">
+          <Requirements items={start}>
             {t.rich("agents.start.legal", {
-                agreement: (chunks) => (
-                  <LegalLink doc="delivery-partner-agreement" className={TEXT_LINK_CLASS}>
-                    {chunks}
-                  </LegalLink>
-                ),
-              })}
-          </p>
-        </Section>
+              agreement: (chunks) => <LegalLink doc="delivery-partner-agreement">{chunks}</LegalLink>,
+            })}
+          </Requirements>
+        </Chapter>
 
-        <Section title={t("agents.faqTitle")} tone="subtle">
-          <FaqList items={faqItems} />
-          <p className="mt-6 text-sm">
-            <TextLink href="/faq">{t("common.allQuestions")}</TextLink>
-          </p>
-        </Section>
+        <Chapter id="questions" title={t("agents.faqTitle")}>
+          <FaqList items={faqItems} variant="carbon" />
+          <More href="/faq">{t("common.allQuestions")}</More>
+        </Chapter>
 
-        <RelatedLinks
+        <SeeAlso
           title={t("common.keepReading")}
           links={[
             { href: "/agencies", label: t("nav.agencies"), body: t("pricing.agency.lead") },
@@ -137,7 +165,7 @@ export default async function AgentsPage({ params }: PageProps) {
           ]}
         />
 
-        <CtaBand
+        <BackCover
           title={t("agents.cta.title")}
           body={t("agents.cta.body")}
           finePrint={t("agents.cta.finePrint", facts)}
@@ -145,7 +173,7 @@ export default async function AgentsPage({ params }: PageProps) {
           primaryRole="agent"
           secondary={{ href: "/agencies", label: t("nav.agencies") }}
         />
-      </div>
+      </CarbonPage>
     </>
   );
 }

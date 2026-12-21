@@ -9,8 +9,10 @@ interface AuthCardProps {
 }
 
 /**
- * Glass card shell for all auth pages.
- * Uses global CSS variables so it respects both light and dark themes.
+ * The sheet every single-card auth screen is written on (forgot-password,
+ * add-role, auth-me, magic sign-in, the email-token outcomes): one paper sheet
+ * on AuthShell's cloth, in the Carbon Book (components/auth/carbon-auth.css).
+ * It must render inside AuthShell's `.cb` root.
  */
 export default function AuthCard({
   title,
@@ -19,29 +21,12 @@ export default function AuthCard({
   className,
 }: AuthCardProps) {
   return (
-    <div
-      className={cn(
-        "w-full max-w-md mx-auto",
-        "glass rounded-3xl border border-[var(--border)]",
-        "shadow-[var(--shadow-card)]",
-        "overflow-hidden",
-        className
-      )}
-    >
-      {/* Header */}
-      <div className="px-8 pt-8 pb-5 border-b border-[var(--border)]">
-        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
-          {title}
-        </h1>
-        {subtitle && (
-          <p className="text-sm text-[var(--text-secondary)] mt-1">
-            {subtitle}
-          </p>
-        )}
-      </div>
-
-      {/* Body */}
-      <div className="px-8 py-6">{children}</div>
-    </div>
+    <section aria-labelledby="auth-card-title" className={cn("cb-sheet cb-auth__sheet cb-auth__card cb-rise", className)}>
+      <h1 id="auth-card-title" className="cb-display cb-auth__title">
+        {title}
+      </h1>
+      {subtitle && <p className="cb-auth__sub">{subtitle}</p>}
+      <div className="cb-auth__body">{children}</div>
+    </section>
   );
 }

@@ -3,17 +3,18 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import CareersIllustration from "@/components/illustrations/CareersIllustration.generated";
 import EmbeddedForm from "@/components/marketing/EmbeddedForm";
 import {
-  CheckList,
-  CtaBand,
-  PageHeader,
+  BackCover,
+  CarbonPage,
+  Chapter,
+  Cover,
+  More,
   Prose,
-  RelatedLinks,
-  Section,
-  TextLink,
-} from "@/components/marketing/parts";
+  SeeAlso,
+  Ticks,
+  type Party,
+} from "@/components/marketing/carbon";
 import { breadcrumbJsonLd, jobPostingJsonLd } from "@/lib/seo/jsonld";
 import { localeAlternates } from "@/lib/seo/alternates";
 import { isLocale, localePath } from "@/i18n/routing";
@@ -44,6 +45,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/**
+ * Each support role looks after one party of the order, so each vacancy slip
+ * is printed on that party's carbon. Unknown ids fall back to the original.
+ */
+const PARTY_OF: Record<string, Party> = {
+  customerSupport: "customer",
+  vendorSupport: "vendor",
+  agencySupport: "agency",
+  agentSupport: "agent",
+};
+
+/**
+ * Careers, as notices pinned in the book: the roles are slips with their state
+ * stamped on (while hiring is closed the stamp says so, rather than the slips
+ * pretending to be live vacancies), and the list to get on is a slip of its own.
+ */
 export default async function CareersPage({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -57,6 +74,7 @@ export default async function CareersPage({ params }: PageProps) {
   ];
 
   const practices = [1, 2, 3, 4, 5].map((i) => t(`careers.how.i${i}`));
+  const badge = HIRING_OPEN ? t("careers.roles.openBadge") : t("careers.roles.closedBadge");
 
   // Structured data for the roles is emitted only when they are genuinely open.
   // See the comment on HIRING_OPEN — a JobPosting for a role nobody can be hired
@@ -77,110 +95,107 @@ export default async function CareersPage({ params }: PageProps) {
     <>
       <JsonLd data={[breadcrumbJsonLd(locale, trail), ...jobNodes]} />
 
-      <PageHeader
-        eyebrow={t("careers.eyebrow")}
-        title={t("careers.title")}
-        lead={HIRING_OPEN ? t("careers.leadOpen") : t("careers.leadClosed")}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-        illustration={<CareersIllustration />}
-      />
-
-      <Section title={t("careers.why.title")}>
-        <Prose
-          paragraphs={[t("careers.why.p1"), t("careers.why.p2"), t("careers.why.p3")]}
+      <CarbonPage>
+        <Cover
+          title={t("careers.title")}
+          lead={HIRING_OPEN ? t("careers.leadOpen") : t("careers.leadClosed")}
+          crumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} tone="cloth" />}
+          aside={
+            <div className="cb-sheet mk-notice">
+              <span className={cn("cb-stamp is-landing", HIRING_OPEN && "mk-notice__open")}>{badge}</span>
+              <p className="cb-print mk-notice__head">{t("careers.roles.title")}</p>
+              <ul>
+                {OPENINGS.map((opening) => (
+                  <li key={opening.id} className="cb-pen">
+                    <a href={`#${opening.id}`}>{t(`careers.roles.${opening.id}.title`)}</a>
+                  </li>
+                ))}
+              </ul>
+              <p className="cb-print mk-notice__foot">{t("careers.roles.location")}</p>
+            </div>
+          }
         />
-      </Section>
 
-      <Section title={t("careers.how.title")} lead={t("careers.how.lead")} tone="subtle">
-        <CheckList items={practices} columns={1} />
-        <p className="mt-6 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)]">
-          {t("careers.how.note")}
-        </p>
-      </Section>
+        <Chapter id="the-work" title={t("careers.why.title")} layout="split">
+          <Prose lead paragraphs={[t("careers.why.p1"), t("careers.why.p2"), t("careers.why.p3")]} />
+        </Chapter>
 
-      <Section
-        title={t("careers.roles.title")}
-        lead={HIRING_OPEN ? t("careers.roles.leadOpen") : t("careers.roles.leadClosed")}
-      >
-        {/* Shaded while hiring is closed: the roles are real shapes of work, but
-            nothing is open, so they read as dimmed and carry a plain label
-            rather than pretending to be a live vacancy. Flipping HIRING_OPEN
-            restores full contrast and the apply affordance. */}
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {OPENINGS.map((opening) => (
-            <li
-              key={opening.id}
-              className={cn(
-                "card p-6 transition-all duration-300",
-                HIRING_OPEN
-                  ? "hover:-translate-y-1 hover:border-role-soft hover:shadow-lg"
-                  : "opacity-70"
-              )}
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={cn("tag", !HIRING_OPEN && "tag-muted")}>
-                  {HIRING_OPEN ? t("careers.roles.openBadge") : t("careers.roles.closedBadge")}
-                </span>
-                <span className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                  {t(`careers.teams.${opening.team}`)} ·{" "}
-                  {t(`careers.commitments.${opening.commitment}`)}
-                </span>
-              </div>
-              <h3 className="mt-3 font-display text-lg font-semibold text-[var(--text-primary)]">
-                {t(`careers.roles.${opening.id}.title`)}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
-                {t(`careers.roles.${opening.id}.body`)}
-              </p>
-              <p className="mt-3 text-xs text-[var(--text-muted)]">
-                {t("careers.roles.location")}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </Section>
+        <Chapter id="how-we-work" title={t("careers.how.title")} lead={t("careers.how.lead")} layout="split">
+          <Ticks items={practices} />
+          <p className="mk-fine">{t("careers.how.note")}</p>
+        </Chapter>
 
-      <Section
-        title={HIRING_OPEN ? t("careers.form.titleOpen") : t("careers.form.titleClosed")}
-        lead={HIRING_OPEN ? t("careers.form.leadOpen") : t("careers.form.leadClosed")}
-        tone="subtle"
-      >
-        {/* `careers.form.note` tells the reader this form is shared with the
-            contact form and asks them to name the role. That stops being true
-            once this locale has a careers form of its own. What is left is the
-            cookie disclosure, which is `contact.form.note` word for word in all
-            five catalogues, so that key is reused rather than a sixth one added. */}
-        <EmbeddedForm
-          src={careersFormUrl(locale)}
-          title={t("careers.form.frameTitle")}
-          note={careersFormIsShared(locale) ? t("careers.form.note") : t("contact.form.note")}
-          fallbackLabel={t("common.openFormNewTab")}
+        <Chapter
+          id="roles"
+          title={t("careers.roles.title")}
+          lead={HIRING_OPEN ? t("careers.roles.leadOpen") : t("careers.roles.leadClosed")}
+        >
+          <ul className="mk-vacancies">
+            {OPENINGS.map((opening) => (
+              <li
+                key={opening.id}
+                id={opening.id}
+                className={cn(
+                  "cb-sheet mk-vacancy",
+                  `cb-sheet--${PARTY_OF[opening.id] ?? "customer"}`,
+                  HIRING_OPEN && "mk-vacancy--open"
+                )}
+              >
+                <div className="mk-vacancy__head">
+                  <span className="cb-print mk-vacancy__meta">
+                    {t(`careers.teams.${opening.team}`)} · {t(`careers.commitments.${opening.commitment}`)}
+                  </span>
+                  <span className="cb-stamp">{badge}</span>
+                </div>
+                <h3 className="cb-display">{t(`careers.roles.${opening.id}.title`)}</h3>
+                <p>{t(`careers.roles.${opening.id}.body`)}</p>
+                <span className="cb-pen">{t("careers.roles.location")}</span>
+              </li>
+            ))}
+          </ul>
+        </Chapter>
+
+        <Chapter
+          id="apply"
+          title={HIRING_OPEN ? t("careers.form.titleOpen") : t("careers.form.titleClosed")}
+          lead={HIRING_OPEN ? t("careers.form.leadOpen") : t("careers.form.leadClosed")}
+          layout="split"
+        >
+          {/* `careers.form.note` tells the reader this form is shared with the
+              contact form and asks them to name the role. That stops being true
+              once this locale has a careers form of its own. What is left is the
+              cookie disclosure, which is `contact.form.note` word for word in all
+              five catalogues, so that key is reused rather than a sixth one added. */}
+          <EmbeddedForm
+            src={careersFormUrl(locale)}
+            title={t("careers.form.frameTitle")}
+            note={careersFormIsShared(locale) ? t("careers.form.note") : t("contact.form.note")}
+            fallbackLabel={t("common.openFormNewTab")}
+          />
+        </Chapter>
+
+        <Chapter id="elsewhere" title={t("careers.elsewhere.title")} layout="split">
+          <Prose lead paragraphs={[t("careers.elsewhere.p1"), t("careers.elsewhere.p2")]} />
+          <More href="/agencies">{t("careers.elsewhere.link")}</More>
+        </Chapter>
+
+        <SeeAlso
+          title={t("common.keepReading")}
+          links={[
+            { href: "/about", label: t("nav.about"), body: t("about.lead") },
+            { href: "/agencies", label: t("nav.agencies"), body: t("agencies.lead") },
+            { href: "/contact", label: t("nav.contact"), body: t("contact.relatedBody") },
+          ]}
         />
-      </Section>
 
-      <Section title={t("careers.elsewhere.title")}>
-        <Prose paragraphs={[t("careers.elsewhere.p1"), t("careers.elsewhere.p2")]} />
-        <p className="mt-5 text-sm">
-          <TextLink href="/agencies">{t("careers.elsewhere.link")}</TextLink>
-        </p>
-      </Section>
-
-      <RelatedLinks
-        title={t("common.keepReading")}
-        links={[
-          { href: "/about", label: t("nav.about"), body: t("about.lead") },
-          { href: "/agencies", label: t("nav.agencies"), body: t("agencies.lead") },
-          { href: "/contact", label: t("nav.contact"), body: t("contact.relatedBody") },
-        ]}
-      />
-
-      <CtaBand
-        title={t("careers.cta.title")}
-        body={t("careers.cta.body")}
-        finePrint={t("careers.cta.finePrint")}
-        primary={{ href: "/contact", label: t("careers.cta.primary") }}
-        secondary={{ href: "/about", label: t("careers.cta.secondary") }}
-      />
+        <BackCover
+          title={t("careers.cta.title")}
+          body={t("careers.cta.body")}
+          finePrint={t("careers.cta.finePrint")}
+          primary={{ href: "/contact", label: t("careers.cta.primary") }}
+          secondary={{ href: "/about", label: t("careers.cta.secondary") }}
+        />
+      </CarbonPage>
     </>
   );
 }

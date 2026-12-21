@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ArrowRight } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import VendorsIllustration from "@/components/illustrations/VendorsIllustration.generated";
 import FaqList from "@/components/marketing/FaqList";
 import {
-  CheckList,
-  CtaBand,
-  PageHeader,
+  BackCover,
+  CarbonPage,
+  Chapter,
+  Cover,
+  Ledger,
+  More,
+  PartyCopy,
   Prose,
-  RelatedLinks,
-  Section,
-  StepList,
-  TEXT_LINK_CLASS,
-  TextLink,
-} from "@/components/marketing/parts";
+  Requirements,
+  SeeAlso,
+  Ticks,
+} from "@/components/marketing/carbon";
+import RoleCtaButton from "@/components/ui/RoleCtaButton";
 import { LegalLink } from "@/components/legal/LegalLink";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { localeAlternates } from "@/lib/seo/alternates";
@@ -47,11 +51,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/**
+ * The vendor's copy of the book: the whole page is printed on the vendor's
+ * mint carbon, every accent in the vendor's ink. The cover carries the copy
+ * the home page hands the vendor; the six steps are entered as a ledger laid on
+ * the cloth; what you need to start is a slip with boxes left to tick.
+ */
 export default async function VendorsPage({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
+  // The other namespaces first: the editor's i18n lookup reads each `t()` against
+  // the last namespace declared, and `t` carries nearly every key here.
+  const home = await getTranslations({ locale, namespace: "home" });
+  const role = await getTranslations({ locale, namespace: "vendor" });
   const t = await getTranslations({ locale, namespace: "pages" });
   // The Starter/Growth/Business figures in the cost section and the FAQ come
   // from the live catalogue — see plan-facts.ts.
@@ -80,67 +94,77 @@ export default async function VendorsPage({ params }: PageProps) {
     <>
       <JsonLd data={breadcrumbJsonLd(locale, trail)} />
 
-      <PageHeader
-        accent="role-vendor"
-        eyebrow={t("vendors.eyebrow")}
-        title={t("vendors.title")}
-        lead={t("vendors.lead")}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-        illustration={<VendorsIllustration />}
-      />
+      <CarbonPage party="vendor">
+        <Cover
+          title={t("vendors.title")}
+          lead={t("vendors.lead")}
+          crumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} tone="cloth" />}
+          actions={
+            <>
+              <RoleCtaButton
+                role="vendor"
+                fallbackLabel={t("common.ctaVendor")}
+                variant="ink"
+                size="md"
+                showArrow
+                className="mk-btn-paper"
+              />
+              <Link href="/pricing#vendors" className="cb-link">
+                {t("common.ctaPricing")}
+                <ArrowRight className="cb-arrow h-4 w-4" aria-hidden="true" />
+              </Link>
+            </>
+          }
+          aside={
+            <PartyCopy
+              party="vendor"
+              tab={home("receipt.copies.vendor")}
+              lines={(["upload", "ai", "revenue"] as const).map((k) => ({
+                title: role(`steps.${k}Title`),
+                body: role(`steps.${k}Desc`),
+              }))}
+              keepsLabel={home("copies.keepsLabel")}
+              keeps={home("copies.keepsVendor")}
+              stamp={home("ledger.status.s6")}
+            />
+          }
+        />
 
-      <div className="role-vendor">
-        <Section title={t("vendors.problem.title")}>
+        <Chapter id="problem" title={t("vendors.problem.title")} layout="split">
           <Prose
-            paragraphs={[
-              t("vendors.problem.p1"),
-              t("vendors.problem.p2"),
-              t("vendors.problem.p3"),
-            ]}
+            lead
+            paragraphs={[t("vendors.problem.p1"), t("vendors.problem.p2"), t("vendors.problem.p3")]}
           />
-        </Section>
+        </Chapter>
 
-        <Section title={t("vendors.how.title")} lead={t("vendors.how.lead")} tone="subtle">
-          <StepList steps={steps} />
-        </Section>
+        <Chapter id="how-it-works" tone="cloth" title={t("vendors.how.title")} lead={t("vendors.how.lead")}>
+          <Ledger steps={steps} sheet />
+        </Chapter>
 
-        <Section title={t("vendors.included.title")}>
-          <CheckList items={included} />
-        </Section>
+        <Chapter id="included" title={t("vendors.included.title")}>
+          <Ticks items={included} columns={2} />
+        </Chapter>
 
-        <Section title={t("vendors.cost.title")} tone="subtle">
-          <Prose paragraphs={[t("vendors.cost.p1", facts), t("vendors.cost.p2", facts)]} />
-          <p className="mt-5 text-sm">
-            <TextLink href="/pricing#vendors">{t("common.ctaPricing")}</TextLink>
-          </p>
-        </Section>
+        <Chapter id="cost" title={t("vendors.cost.title")} layout="split">
+          <Prose lead paragraphs={[t("vendors.cost.p1", facts), t("vendors.cost.p2", facts)]} />
+          <More href="/pricing#vendors">{t("common.ctaPricing")}</More>
+        </Chapter>
 
-        <Section title={t("vendors.start.title")} lead={t("vendors.start.lead")}>
-          <CheckList items={start} columns={1} />
-          <p className="mt-6 text-sm leading-relaxed text-[var(--text-secondary)]">
+        <Chapter id="start" title={t("vendors.start.title")} lead={t("vendors.start.lead")} layout="split">
+          <Requirements items={start}>
             {t.rich("vendors.start.legal", {
-                seller: (chunks) => (
-                  <LegalLink doc="seller-agreement" className={TEXT_LINK_CLASS}>
-                    {chunks}
-                  </LegalLink>
-                ),
-                prohibited: (chunks) => (
-                  <LegalLink doc="prohibited-items-policy" className={TEXT_LINK_CLASS}>
-                    {chunks}
-                  </LegalLink>
-                ),
-              })}
-          </p>
-        </Section>
+              seller: (chunks) => <LegalLink doc="seller-agreement">{chunks}</LegalLink>,
+              prohibited: (chunks) => <LegalLink doc="prohibited-items-policy">{chunks}</LegalLink>,
+            })}
+          </Requirements>
+        </Chapter>
 
-        <Section title={t("vendors.faqTitle")} tone="subtle">
-          <FaqList items={faqItems} />
-          <p className="mt-6 text-sm">
-            <TextLink href="/faq">{t("common.allQuestions")}</TextLink>
-          </p>
-        </Section>
+        <Chapter id="questions" title={t("vendors.faqTitle")}>
+          <FaqList items={faqItems} variant="carbon" />
+          <More href="/faq">{t("common.allQuestions")}</More>
+        </Chapter>
 
-        <RelatedLinks
+        <SeeAlso
           title={t("common.keepReading")}
           links={[
             { href: "/pricing", label: t("nav.pricing"), body: t("pricing.vendor.lead", facts) },
@@ -149,7 +173,7 @@ export default async function VendorsPage({ params }: PageProps) {
           ]}
         />
 
-        <CtaBand
+        <BackCover
           title={t("vendors.cta.title")}
           body={t("vendors.cta.body")}
           finePrint={t("vendors.cta.finePrint", facts)}
@@ -157,7 +181,7 @@ export default async function VendorsPage({ params }: PageProps) {
           primaryRole="vendor"
           secondary={{ href: "/pricing", label: t("common.ctaPricing") }}
         />
-      </div>
+      </CarbonPage>
     </>
   );
 }

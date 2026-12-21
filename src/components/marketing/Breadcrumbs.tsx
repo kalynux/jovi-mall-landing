@@ -6,14 +6,38 @@ import { Link } from "@/i18n/navigation";
  *
  * The last crumb is the current page and is not a link — it carries
  * `aria-current="page"` instead.
+ *
+ * `tone="cloth"` is the Carbon Book cover's running head (carbon-marketing.css):
+ * printed small caps, light on the emerald cloth. The default is the look the
+ * blog still uses.
  */
 export default function Breadcrumbs({
   trail,
   label,
+  tone = "default",
 }: {
   trail: { name: string; path: string }[];
   label: string;
+  tone?: "default" | "cloth";
 }) {
+  if (tone === "cloth") {
+    return (
+      <nav aria-label={label} className="mk-crumbs cb-rise">
+        <ol>
+          {trail.map((crumb, i) => (
+            <li key={crumb.path}>
+              {i === trail.length - 1 ? (
+                <span aria-current="page">{crumb.name}</span>
+              ) : (
+                <Link href={crumb.path}>{crumb.name}</Link>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    );
+  }
+
   return (
     <nav aria-label={label}>
       <ol className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">

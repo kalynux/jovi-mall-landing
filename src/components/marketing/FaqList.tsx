@@ -8,14 +8,38 @@ import { cn } from "@/lib/utils";
  * loading — which on a 2G connection is most of the first few seconds. And the
  * open/close, focus and keyboard behaviour is the browser's, so it is correct
  * on every device without us maintaining it.
+ *
+ * `variant="carbon"` sets it as the Carbon Book's index of entries (styles in
+ * carbon-marketing.css): ruled in ink, a ballpoint cross that turns as an entry
+ * opens. The default is the look the blog's articles still use.
  */
 export default function FaqList({
   items,
   defaultOpen = false,
+  variant = "default",
 }: {
   items: { id: string; question: string; answer: string }[];
   defaultOpen?: boolean;
+  variant?: "default" | "carbon";
 }) {
+  if (variant === "carbon") {
+    return (
+      <div className="mk-faq">
+        {items.map((item) => (
+          <details key={item.id} id={item.id} open={defaultOpen}>
+            <summary>
+              <span className="mk-faq__q">{item.question}</span>
+              <svg className="mk-faq__mark" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10.2 3.6c-.2 4.4-.1 8.6.1 12.9M3.7 9.8c4.3-.3 8.5-.2 12.7.1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </summary>
+            <p className="mk-faq__a">{item.answer}</p>
+          </details>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-3xl divide-y divide-[var(--border)] border-y border-[var(--border)]">
       {items.map((item) => (

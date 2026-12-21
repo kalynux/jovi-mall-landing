@@ -16,39 +16,32 @@ function initials(name: string): string {
 }
 
 function Avatar({ author, size }: { author: ResolvedAuthor; size: "sm" | "lg" }) {
-  const box = size === "sm" ? "h-9 w-9 text-xs" : "h-12 w-12 text-sm";
+  const box = cn("cbj-avatar", size === "sm" ? "cbj-avatar--sm" : "cbj-avatar--lg");
 
   if (author.avatarUrl) {
-    // Plain <img>: no author ships an avatar yet, so next.config carries no
-    // remote host to point next/image at.
+    // Plain <img>: next.config carries no remote host for the CDN avatars.
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={author.avatarUrl}
         alt=""
-        className={cn("flex-shrink-0 rounded-full object-cover", box)}
+        data-initials={initials(author.name)}
+        className={cn(box, "cbj-avatar--img")}
         loading="lazy"
         decoding="async"
-        
       />
     );
   }
 
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "flex flex-shrink-0 items-center justify-center rounded-full bg-role-soft font-display font-bold text-role",
-        box
-      )}
-    >
+    <span aria-hidden="true" className={cn(box, "cbj-avatar--initials")}>
       {initials(author.name)}
     </span>
   );
 }
 
 /**
- * The byline under an article headline.
+ * The byline under an article headline, on the cover.
  *
  * The machine-readable half of "who wrote this" is the `author` node in the
  * article's BlogPosting markup, not a microformat class here — so this is
@@ -56,35 +49,33 @@ function Avatar({ author, size }: { author: ResolvedAuthor; size: "sm" | "lg" })
  */
 export function AuthorByline({ author }: { author: ResolvedAuthor }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="cbj-byline">
       <Avatar author={author} size="sm" />
       <div className="min-w-0">
-        <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
-          {author.name}
-        </p>
-        <p className="text-xs text-[var(--text-muted)]">{author.title}</p>
+        <p className="cbj-byline__name">{author.name}</p>
+        <p className="cbj-byline__title">{author.title}</p>
       </div>
     </div>
   );
 }
 
-/** The fuller block at the foot of an article, with the bio. */
+/**
+ * The fuller block at the foot of an article: signed, the way an entry in a
+ * register is. The name is written in pen over a rule, printed again beneath
+ * it with the author's title, then the bio. The pen is an accent on real text.
+ */
 export default function AuthorCard({ author, label }: { author: ResolvedAuthor; label: string }) {
   return (
-    <div className="card p-5 sm:p-6">
-      <p className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-        {label}
-      </p>
-      <div className="mt-4 flex gap-4">
+    <div className="cbj-author">
+      <p className="cb-print cbj-author__label">{label}</p>
+      <div className="cbj-author__row">
         <Avatar author={author} size="lg" />
         <div className="min-w-0">
-          <p className="font-display text-base font-semibold text-[var(--text-primary)]">
-            {author.name}
-          </p>
-          <p className="text-xs text-[var(--text-muted)]">{author.title}</p>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">{author.bio}</p>
+          <p className="cb-pen cbj-author__sig">{author.name}</p>
+          <p className="cbj-author__title">{author.title}</p>
         </div>
       </div>
+      <p className="cbj-author__bio">{author.bio}</p>
     </div>
   );
 }

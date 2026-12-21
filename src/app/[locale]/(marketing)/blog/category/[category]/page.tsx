@@ -3,8 +3,14 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import { CtaBand, PageHeader, Section } from "@/components/marketing/parts";
-import { ArticleGrid, CategoryChips } from "@/components/blog/parts";
+import {
+  ArticleRegister,
+  BlogBackCover,
+  BlogCover,
+  CategoryTabs,
+  RegisterPage,
+} from "@/components/blog/parts";
+import "@/components/blog/carbon-blog.css";
 import { blogJsonLd, breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { variantAlternates } from "@/lib/seo/alternates";
 import { isLocale, localePath } from "@/i18n/routing";
@@ -115,33 +121,36 @@ export default async function BlogCategoryPage({ params }: PageProps) {
         ]}
       />
 
-      <PageHeader
-        accent={category.accent}
-        eyebrow={t("nav.blog")}
-        title={t("blog.category.titlePattern", { category: category.label })}
-        lead={t(`blog.category.leads.${category.key}`)}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-      />
-
-      <Section>
-        <CategoryChips
-          categories={categories}
-          activeSlug={category.slug}
-          allLabel={t("blog.allArticles")}
+      {/* The hub is the same journal opened at one tab: the cover names the
+          category, its tab stands up from the cover's edge, and the register
+          below is printed on that category's carbon tint. */}
+      <div className="cb cbj">
+        <BlogCover
+          title={t("blog.category.titlePattern", { category: category.label })}
+          lede={t(`blog.category.leads.${category.key}`)}
+          breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
+          tabs={
+            <CategoryTabs
+              categories={categories}
+              activeSlug={category.slug}
+              allLabel={t("blog.allArticles")}
+            />
+          }
         />
-        <div className="mt-8">
-          <ArticleGrid articles={articles} headingLevel="h2" />
-        </div>
-      </Section>
 
-      <CtaBand
-        title={t("blog.cta.title")}
-        body={t("blog.cta.body")}
-        finePrint={t("blog.cta.finePrint")}
-        primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
-        primaryRole="vendor"
-        secondary={{ href: BLOG_ROOT, label: t("blog.backToBlog") }}
-      />
+        <RegisterPage accent={category.accent}>
+          <ArticleRegister articles={articles} headingLevel="h2" />
+        </RegisterPage>
+
+        <BlogBackCover
+          title={t("blog.cta.title")}
+          body={t("blog.cta.body")}
+          finePrint={t("blog.cta.finePrint")}
+          primaryLabel={t("common.ctaVendor")}
+          primaryRole="vendor"
+          secondary={{ href: BLOG_ROOT, label: t("blog.backToBlog") }}
+        />
+      </div>
     </>
   );
 }

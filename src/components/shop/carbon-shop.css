@@ -1,0 +1,311 @@
+/* ============================================================================
+   The Carbon Book, in the shop.
+
+   The rest of the site is the book itself: cloth covers, ruled pages, party
+   copies, one red margin. The shop is where the shopper *works*, so it takes
+   the book's materials and none of its theatre:
+
+   • the app bar is the cloth cover, so every screen starts where the site does;
+   • every card, sheet and field is square-cut paper on a warm desk, with the
+     book's soft sheet shadow instead of a rounded floating tile;
+   • states are rubber stamps (outlined, printed caps), not candy pills;
+   • money is written in the ledger's mono, the same face as the order ledger
+     on the home page.
+
+   No margin rule, no ballpoint, no rise-on-scroll: those are the book's voice,
+   and on a screen the shopper uses forty times a day they would be noise.
+
+   ── Why the tokens hang off `html:has(.shop-shell)` ─────────────────────────
+   The shop is token-driven (globals.css), and its sheets, dialogs and toasts
+   portal to <body>, outside `.shop-shell`. Re-pointing the tokens on <html>
+   while a shop shell is mounted reaches all of them, and stops the moment the
+   shopper leaves for a page that is not the shop. A WebView too old for :has()
+   (Chrome < 105) simply keeps the previous look.
+
+   Colour tokens are split by theme with `:not(.dark)` / `.dark`, because
+   `html:has(.shop-shell)` ties `html.dark` on specificity and this file loads
+   later: a light value set on the bare selector would beat the dark theme.
+
+   ⚠ Never hand-write `-webkit-backdrop-filter` here (Lightning CSS then drops
+   the standard property). Nothing below uses backdrop-filter.
+   ========================================================================== */
+
+/* ── Shape, type, motion: the same in both themes ────────────────────────── */
+html:has(.shop-shell) {
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 12px;
+  --radius-card: 4px;
+  --radius-button: 4px;
+  --radius-input: 4px;
+  --radius-chip: 4px;
+  --radius-badge: 2px;
+  --radius-sheet: 12px;
+  --radius-image: 2px;
+
+  --cbs-cloth: #066844;
+  --cbs-cloth-deep: #043d28;
+  --cbs-canary: #fbe7a1;
+  --cbs-on-cloth: #f3fbf6;
+  --cbs-on-cloth-2: rgba(236, 249, 242, 0.78);
+
+  /* Money is printed figures, like the total on a receipt: the book's
+     condensed face with tabular digits. (The ledger mono was tried first and
+     ran too wide for a two-up phone card, and its dotted zeros read as code.) */
+  --font-price: var(--font-archivo), var(--font-sans);
+  --price-axes: "wdth" 84;
+  --price-stretch: 84%;
+  --price-tracking: 0;
+}
+
+/* ── Light: white paper on a warm desk ───────────────────────────────────── */
+html:not(.dark):has(.shop-shell) {
+  --bg-app: #f3f1eb;
+  --bg-canvas: #ece9e1;
+  --surface: #ffffff;
+  --surface-2: #faf8f3;
+  --surface-sunken: #eeebe3;
+
+  --text-strong: #1a1915;
+  --text-body: #3a3831;
+  --text-muted: #66625a;
+  --text-subtle: #807b70;
+  --text-link: #066844;
+
+  --border: #e3e0d8;
+  --border-strong: #cfcbc0;
+  --border-subtle: #ece9e2;
+  --border-focus: #0b6b45;
+  --ring: rgba(6, 104, 68, 0.26);
+
+  --brand: #066844;
+  --brand-hover: #055a3b;
+  --brand-press: #043d28;
+  --brand-subtle: #e2f3e9;
+  --price: #1a1915;
+
+  --shadow-card: 0 1px 1px rgba(26, 25, 21, 0.05), 0 10px 20px -16px rgba(26, 25, 21, 0.5);
+  --shadow-card-hover: 0 1px 1px rgba(26, 25, 21, 0.06), 0 22px 40px -22px rgba(26, 25, 21, 0.55);
+  --shadow-lg: var(--shadow-card-hover);
+  --shadow-brand: 0 10px 18px -12px rgba(4, 61, 40, 0.7);
+  --shadow-bar: 0 -1px 0 #e3e0d8;
+}
+
+/* ── Dark: the book's night paper ────────────────────────────────────────── */
+html.dark:has(.shop-shell) {
+  --cbs-cloth: #05573a;
+  --cbs-cloth-deep: #022a1b;
+
+  --bg-app: #14130f;
+  --bg-canvas: #100f0c;
+  --surface: #1b1a15;
+  --surface-2: #22211b;
+  --surface-sunken: #100f0c;
+
+  --text-strong: #f3f1ea;
+  --text-body: #d9d6cb;
+  --text-muted: #aaa69a;
+
+  --border: #33322a;
+  --border-strong: #45443a;
+  --border-subtle: #26251e;
+
+  --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.5), 0 10px 20px -16px rgba(0, 0, 0, 0.9);
+  --shadow-card-hover: 0 1px 1px rgba(0, 0, 0, 0.5), 0 22px 40px -22px rgba(0, 0, 0, 0.95);
+  --shadow-lg: var(--shadow-card-hover);
+  --shadow-bar: 0 -1px 0 #33322a;
+}
+
+/* ── The app bar: the cloth cover ────────────────────────────────────────── */
+.shop-shell .cbs-bar {
+  background: var(--cbs-cloth);
+  /* A woven cloth, not a flat fill: two faint crossing threads. */
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.028) 0 1px, transparent 1px 4px);
+  border-bottom: 1px solid var(--cbs-cloth-deep);
+  color: var(--cbs-on-cloth);
+}
+.shop-shell .cbs-bar__title {
+  font-family: var(--font-archivo), var(--font-sans);
+  font-variation-settings: "wdth" 80;
+  font-stretch: 80%;
+  font-weight: 760;
+  font-size: 19px;
+  letter-spacing: 0;
+  color: var(--cbs-on-cloth);
+}
+.shop-shell .cbs-bar__mark {
+  font-family: var(--font-archivo), var(--font-sans);
+  font-variation-settings: "wdth" 72;
+  font-stretch: 72%;
+  font-weight: 820;
+  font-size: 21px;
+  letter-spacing: 0;
+  color: #fff;
+}
+.shop-shell .cbs-bar__plate {
+  background: #fff;
+  border-radius: 4px;
+  padding: 3px;
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.6);
+}
+.shop-shell .cbs-bar__mark em { font-style: normal; color: var(--cbs-canary); }
+.shop-shell .cbs-bar__btn {
+  color: var(--cbs-on-cloth);
+  border-radius: 4px;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .shop-shell .cbs-bar__btn:hover { background: rgba(255, 255, 255, 0.1); }
+}
+.shop-shell .cbs-bar__btn[aria-current="page"] {
+  background: var(--cbs-canary);
+  color: #1a1915;
+}
+.shop-shell .cbs-bar__btn:focus-visible {
+  outline: 2px solid var(--cbs-canary);
+  outline-offset: 1px;
+}
+/* Count dots sit on cloth: ringed in cloth, not in paper. */
+.shop-shell .cbs-bar .cbs-dot { border-color: var(--cbs-cloth) !important; }
+
+/* ── The tab bar: the bottom edge of the page ────────────────────────────── */
+.shop-shell .shop-tabbar {
+  background: var(--surface);
+  border-top: 1px solid var(--border-strong);
+}
+.shop-shell .cbs-tab {
+  position: relative;
+  color: var(--text-muted);
+  font-family: var(--font-archivo), var(--font-sans);
+  font-variation-settings: "wdth" 88;
+  font-stretch: 88%;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+/* The live tab is marked the way a ledger marks the open page: a cloth tab
+   on the top edge, not a coloured pill around the icon. */
+.shop-shell .cbs-tab[aria-current="page"] { color: var(--brand); }
+.shop-shell .cbs-tab[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  inset-inline: 28%;
+  height: 3px;
+  background: var(--brand);
+  border-radius: 0 0 2px 2px;
+}
+html.dark .shop-shell .cbs-tab[aria-current="page"] { color: #6fdcaf; }
+html.dark .shop-shell .cbs-tab[aria-current="page"]::before { background: #6fdcaf; }
+
+/* ── Type ────────────────────────────────────────────────────────────────── */
+.shop-shell .cbs-display {
+  font-family: var(--font-archivo), var(--font-sans);
+  font-variation-settings: "wdth" 72;
+  font-stretch: 72%;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+  line-height: 1;
+  text-wrap: balance;
+}
+/* The small printed labels: the book's print caps. */
+html:has(.shop-shell) .ds-overline {
+  font-family: var(--font-archivo), var(--font-sans);
+  font-variation-settings: "wdth" 88;
+  font-stretch: 88%;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+/* ── Stamps: badges in the paper's ink ───────────────────────────────────── */
+html:has(.shop-shell) .ds-badge {
+  font-family: var(--font-archivo), var(--font-sans);
+  font-variation-settings: "wdth" 88;
+  font-stretch: 88%;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 760;
+}
+/* A solid badge laid over a photo is an inked stamp on a paper patch, so it
+   stays legible on any image without a coloured blob. */
+html:has(.shop-shell) .ds-badge[data-variant="solid"] {
+  background: #fffdf7 !important;
+  color: var(--stamp-ink) !important;
+  border: 1.5px solid currentColor !important;
+  box-shadow: 0 1px 2px rgba(26, 25, 21, 0.18);
+}
+
+/* Dark: the type inks (`--type-*`) stay dark greens and indigos in both
+   themes, which vanish on night paper. Every stamp lifts its own ink toward
+   white instead, and a solid stamp over a photo is a night-paper patch. */
+html.dark:has(.shop-shell) .ds-badge {
+  color: color-mix(in srgb, var(--stamp-ink) 52%, #fff) !important;
+}
+html.dark:has(.shop-shell) .ds-badge[data-variant="solid"] {
+  background: #1b1a15 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* ── Paper fields ────────────────────────────────────────────────────────── */
+html:has(.shop-shell) .ds-search:focus-within {
+  border-color: var(--border-focus) !important;
+  box-shadow: var(--focus-ring);
+}
+
+/* ── The shop's error screen ─────────────────────────────────────────────
+   ErrorScreen is shared with the rest of the site, where it draws the
+   marketing CTA (gradient, rounded). In the shop it is a sheet of the same
+   paper as every other screen: square ink button, square paper button. */
+.shop-shell .cbs-error :is(a, button) {
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+.shop-shell .cbs-error button {
+  background: var(--brand) !important;
+  color: var(--brand-on) !important;
+}
+.shop-shell .cbs-error > div > span:first-child { border-radius: 4px; background: var(--surface); }
+.shop-shell .cbs-error h1 {
+  font-family: var(--font-archivo), var(--font-sans);
+  font-variation-settings: "wdth" 72;
+  font-stretch: 72%;
+  font-weight: 800;
+  font-size: 2rem;
+}
+:lang(ar) .shop-shell .cbs-error h1 { font-family: var(--font-sans); font-variation-settings: normal; font-stretch: normal; }
+
+/* ── Totals: the same printed figures as the price tags ──────────────────── */
+html:has(.shop-shell) .cbs-figure {
+  font-family: var(--font-price);
+  font-variation-settings: var(--price-axes);
+  font-stretch: var(--price-stretch);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* Arabic: none of the Latin display faces carry it, and caps and tracking mean
+   nothing in a joined script. Placed last, so it wins on source order. */
+:lang(ar) .shop-shell :is(.cbs-bar__title, .cbs-tab, .cbs-display),
+:lang(ar):has(.shop-shell) :is(.ds-overline, .ds-badge) {
+  font-family: var(--font-sans);
+  font-variation-settings: normal;
+  font-stretch: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:lang(ar) .shop-shell .cbs-display { line-height: 1.35; }
+html:lang(ar):has(.shop-shell) {
+  --font-price: var(--font-sans);
+  --price-axes: normal;
+  --price-stretch: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-shell .cbs-bar__btn { transition: none; }
+}

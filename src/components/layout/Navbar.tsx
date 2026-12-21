@@ -23,6 +23,14 @@ import { useBodyScrollLock } from "@/components/ui/ModalShell";
 
 interface NavbarProps {
   onGetStarted: () => void;
+  /**
+   * `cloth`: the home page, where the header starts clear over the emerald
+   * cover and its colour variables are re-pointed light (`.cb-nav-cloth` in
+   * components/home/carbon-book.css) until it scrolls into its usual surface.
+   * `auto`: the marketing frame; behaves as `cloth` only on a page whose first
+   * section carries `cb-top-cloth`, otherwise as `default`.
+   */
+  tone?: "default" | "cloth" | "auto";
 }
 
 /**
@@ -125,7 +133,7 @@ function AuthControls({
         <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
         {t("login")}
       </Link>
-      <CTAButton variant="primary" size="sm" onClick={onGetStarted}>
+      <CTAButton variant="primary" size="sm" onClick={onGetStarted} className="nav-get-started">
         {t("getStarted")}
       </CTAButton>
     </>
@@ -248,7 +256,7 @@ function MobileMenuSection({
   );
 }
 
-export default function Navbar({ onGetStarted }: NavbarProps) {
+export default function Navbar({ onGetStarted, tone = "default" }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   /** Which drawer disclosure is expanded — one at a time keeps the list short. */
@@ -343,10 +351,10 @@ export default function Navbar({ onGetStarted }: NavbarProps) {
 
   // The drawer is the phone-sized presentation of a menu the desktop renders
   // inline. Rotating or resizing to a tablet width while it is open would
-  // otherwise leave body scroll locked behind a drawer `md:hidden` has just
+  // otherwise leave body scroll locked behind a drawer `lg:hidden` has just
   // made invisible.
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
+    const mq = window.matchMedia("(min-width: 1024px)");
     const onChange = () => {
       if (mq.matches) setMenuOpen(false);
     };
@@ -395,7 +403,7 @@ export default function Navbar({ onGetStarted }: NavbarProps) {
             transition={{ duration: 0.2 }}
             onClick={() => setMenuOpen(false)}
             aria-hidden="true"
-            className="fixed inset-0 z-[90] bg-black/50 md:hidden"
+            className="fixed inset-0 z-[90] bg-black/50 lg:hidden"
           />
 
           <motion.div
@@ -410,7 +418,7 @@ export default function Navbar({ onGetStarted }: NavbarProps) {
             exit={{ x: drawerOffscreenX }}
             transition={{ type: "spring", stiffness: 420, damping: 40 }}
             className={cn(
-              "fixed inset-y-0 end-0 z-[91] md:hidden",
+              "fixed inset-y-0 end-0 z-[91] lg:hidden",
               "flex w-[min(86vw,22rem)] max-w-full flex-col",
               // Opaque, over a scrim. The hardcoded #05050C/#FFFFFF this panel
               // used to carry existed only because it hung off a translucent
@@ -551,21 +559,24 @@ export default function Navbar({ onGetStarted }: NavbarProps) {
           "fixed top-0 inset-x-0 z-50 transition-all duration-300",
           scrolled
             ? "glass border-b border-[var(--border-medium)] shadow-sm"
-            : "bg-transparent"
+            : "bg-transparent",
+          tone === "cloth" && !scrolled && "cb-nav-cloth",
+          // "auto": light only when the page opts in (see .cb-top-cloth).
+          tone === "auto" && !scrolled && "cb-nav-auto"
         )}
       >
         <div className="container-xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 lg:h-[4.5rem]">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2 group" aria-label={t("logoAriaLabel")}>
-              <WiMallMark className="w-8 h-8 group-hover:scale-110 transition-transform duration-200" />
+              <WiMallMark className="nav-logo-plate w-8 h-8 group-hover:scale-110 transition-transform duration-200" />
               <span className="font-display font-bold text-lg tracking-tight text-[var(--text-primary)]">
                 {BRAND.name}
               </span>
             </Link>
 
             {/* Desktop Nav — structure comes from MAIN_MENU, labels from `navbar`. */}
-            <nav className="hidden md:flex items-center gap-7" aria-label={t("mainNavAriaLabel")}>
+            <nav className="hidden lg:flex items-center gap-7" aria-label={t("mainNavAriaLabel")}>
               {MAIN_MENU.map((node) => {
                 if (node.kind === "menu") {
                   return (
@@ -599,7 +610,7 @@ export default function Navbar({ onGetStarted }: NavbarProps) {
             </nav>
 
             {/* Desktop controls */}
-            <div className="hidden md:flex items-center gap-2">
+            <div className="hidden lg:flex items-center gap-2">
               {/* Language switcher */}
               <div ref={langRefDesktop} className="relative">
                 <button
@@ -622,7 +633,7 @@ export default function Navbar({ onGetStarted }: NavbarProps) {
                       // `end-0`, not `right-0`: on /ar the trigger sits at the
                       // inline end, which is the left edge, and a physical
                       // `right-0` hung the popover off the wrong side.
-                      className="absolute end-0 mt-2 w-36 glass border border-[var(--border)] rounded-xl shadow-lg overflow-hidden z-50"
+                      className="nav-popover absolute end-0 mt-2 w-36 glass border border-[var(--border)] rounded-xl shadow-lg overflow-hidden z-50"
                     >
                       {LOCALES.map((l) => (
                         <button
@@ -673,7 +684,7 @@ export default function Navbar({ onGetStarted }: NavbarProps) {
             {/* Mobile controls. The language switcher used to be a third popover
                 here; it is a disclosure inside the drawer now, which is where
                 the rest of the mobile menu already lived. */}
-            <div className="md:hidden flex items-center gap-2">
+            <div className="lg:hidden flex items-center gap-2">
               <button
                 onClick={toggle}
                 aria-label={theme === "dark" ? t("toggleLight") : t("toggleDark")}

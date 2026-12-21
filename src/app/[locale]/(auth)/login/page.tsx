@@ -474,7 +474,7 @@ function LoginFormContent() {
               >
                 {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {isSubmitting ? t("signingIn") : t("signIn")}
-                {!isSubmitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                {!isSubmitting && <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />}
               </button>
               <Link
                 href="/register"

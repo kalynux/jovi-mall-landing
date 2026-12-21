@@ -27,17 +27,15 @@ export function tocEntries(body: Block[]): { id: string; text: string }[] {
 
 function TocLinks({ entries }: { entries: { id: string; text: string }[] }) {
   return (
-    <ol className="space-y-1 text-sm">
+    <ol className="cbj-toc__list">
       {entries.map((entry, i) => (
         <li key={entry.id}>
-          <a
-            href={`#${entry.id}`}
-            className="flex gap-2.5 rounded-lg px-2 py-1.5 text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-role"
-          >
-            <span aria-hidden="true" className="font-mono text-xs text-[var(--text-muted)]">
-              {String(i + 1).padStart(2, "0")}
+          <a href={`#${entry.id}`} className="cbj-toc__link">
+            {/* The entry number in pen: the order is the reading order. */}
+            <span aria-hidden="true" className="cb-pen cbj-toc__n">
+              {i + 1}
             </span>
-            <span className="leading-snug">{entry.text}</span>
+            <span>{entry.text}</span>
           </a>
         </li>
       ))}
@@ -62,11 +60,11 @@ export default function TableOfContents({
       {/* Phone and tablet: collapsed by default so it costs no vertical space
           above the first paragraph. Native <details>, so it works before
           hydration — same reasoning as the FAQ accordion. */}
-      <details className={cn("group rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:hidden", className)}>
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-display text-sm font-semibold text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
-          {label}
+      <details className={cn("cbj-toc cbj-toc--fold", className)}>
+        <summary className="cbj-toc__summary">
+          <span className="cb-print">{label}</span>
           <svg
-            className="h-4 w-4 flex-shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-open:rotate-45"
+            className="cbj-toc__mark"
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"
@@ -77,23 +75,15 @@ export default function TableOfContents({
             <path d="M8 3v10M3 8h10" />
           </svg>
         </summary>
-        <nav aria-label={label} className="px-2 pb-3">
+        <nav aria-label={label} className="cbj-toc__fold">
           <TocLinks entries={entries} />
         </nav>
       </details>
 
       {/* Desktop: a sticky rail. `top` clears the fixed navbar; the max-height
           and scroller keep a long list from running off the viewport. */}
-      <nav
-        aria-label={label}
-        className={cn(
-          "sticky top-24 hidden max-h-[calc(100svh-8rem)] overflow-y-auto lg:block",
-          className
-        )}
-      >
-        <p className="mb-3 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-          {label}
-        </p>
+      <nav aria-label={label} className={cn("cbj-toc cbj-toc--rail", className)}>
+        <p className="cb-print cbj-toc__label">{label}</p>
         <TocLinks entries={entries} />
       </nav>
     </>

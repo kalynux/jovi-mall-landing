@@ -13,10 +13,9 @@ import { isLocale } from "@/i18n/routing";
  * canonical declared here would tell a crawler that every page under it is the
  * same document. Each page declares its own via `localeAlternates()`.
  *
- * The landing page's ambient layers (aurora, network, orbital, grain) are
- * deliberately absent: they are four always-animating client components, and
- * these pages are read on the cheap phones and thin connections the product is
- * built for.
+ * No animated ambient layers (aurora, network, orbital): they are
+ * always-animating client components, and these pages are read on the cheap
+ * phones and thin connections the product is built for.
  */
 export default async function MarketingLayout({
   children,

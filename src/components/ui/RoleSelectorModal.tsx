@@ -49,7 +49,7 @@ function CardBody({ role, badge }: { role: RoleId; badge?: string }) {
     <>
       <div
         className={cn(
-          "w-10 h-10 rounded-xl flex items-center justify-center mb-3",
+          "cb-role-card__icon w-10 h-10 rounded-xl flex items-center justify-center mb-3",
           isWa ? "bg-wa-soft" : "bg-[var(--accent-light)]"
         )}
       >
@@ -57,7 +57,7 @@ function CardBody({ role, badge }: { role: RoleId; badge?: string }) {
       </div>
       <div
         className={cn(
-          "absolute top-3 right-3 text-[9px] font-display font-bold px-2 py-0.5 rounded-full",
+          "cb-role-card__badge absolute top-3 end-3 text-[9px] font-display font-bold px-2 py-0.5 rounded-full",
           isWa ? "bg-wa-soft text-wa-dark" : "bg-[var(--accent-light)] text-primary-600"
         )}
       >
@@ -74,7 +74,9 @@ function CardBody({ role, badge }: { role: RoleId; badge?: string }) {
 }
 
 const CARD_CLASS = cn(
-  "group relative p-4 rounded-2xl border border-[var(--border)] text-left",
+  // `cb-role-card`: the panel is a Carbon Book sheet (`cb cb-modal` below),
+  // which tints each card as its party's copy (components/home/carbon-book.css).
+  "cb-role-card group relative p-4 rounded-2xl border border-[var(--border)] text-start",
   "bg-[var(--bg)] hover:bg-[var(--bg-subtle)]",
   "hover:border-primary-400/50",
   "transition-all duration-200 cursor-pointer",
@@ -112,7 +114,7 @@ function NavRoleCard({
 
   if (cta.mode === "dashboard" && cta.externalHref) {
     return (
-      <motion.a {...cardMotion(index)} href={cta.externalHref} className={CARD_CLASS} aria-label={ariaLabel}>
+      <motion.a {...cardMotion(index)} href={cta.externalHref} className={CARD_CLASS} data-role={role} aria-label={ariaLabel}>
         <CardBody role={role} />
       </motion.a>
     );
@@ -127,11 +129,12 @@ function NavRoleCard({
           onClick={cta.activate}
           disabled={cta.pending}
           className={cn(CARD_CLASS, "disabled:opacity-60")}
+          data-role={role}
           aria-label={ariaLabel}
         >
           <CardBody role={role} badge={cta.pending ? badge : undefined} />
           {cta.pending && (
-            <Loader2 className="absolute bottom-3 right-3 h-4 w-4 animate-spin text-primary-500" />
+            <Loader2 className="absolute bottom-3 end-3 h-4 w-4 animate-spin text-primary-500" />
           )}
         </motion.button>
       </>
@@ -144,6 +147,7 @@ function NavRoleCard({
         href={cta.href ?? `/register?role=${role}`}
         onClick={onClose}
         className={cn(CARD_CLASS, "block h-full")}
+        data-role={role}
         aria-label={ariaLabel}
       >
         <CardBody role={role} />
@@ -169,6 +173,7 @@ function ViewRoleCard({
       type="button"
       onClick={onSelect}
       className={CARD_CLASS}
+      data-role={role}
       aria-label={t(`roles.${role}.headline` as Parameters<typeof t>[0])}
     >
       <CardBody role={role} />
@@ -192,7 +197,7 @@ export default function RoleSelectorModal({ isOpen, onClose }: RoleSelectorModal
   const back = (
     <button
       onClick={() => setView("roles")}
-      className="absolute top-4 left-4 z-10 rounded-xl p-2 text-[var(--text-muted)] transition-all hover:bg-[var(--accent-light)] hover:text-[var(--text-primary)]"
+      className="absolute top-4 start-4 z-10 rounded-xl p-2 text-[var(--text-muted)] transition-all hover:bg-[var(--accent-light)] hover:text-[var(--text-primary)]"
       aria-label={t("back")}
     >
       <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
@@ -214,7 +219,7 @@ export default function RoleSelectorModal({ isOpen, onClose }: RoleSelectorModal
         {back}
         <button
           onClick={handleClose}
-          className="absolute top-4 right-4 rounded-xl p-2 text-[var(--text-muted)] transition-all hover:bg-[var(--accent-light)] hover:text-[var(--text-primary)]"
+          className="absolute top-4 end-4 rounded-xl p-2 text-[var(--text-muted)] transition-all hover:bg-[var(--accent-light)] hover:text-[var(--text-primary)]"
           aria-label={t("close")}
         >
           <X className="h-4 w-4" />
@@ -231,12 +236,12 @@ export default function RoleSelectorModal({ isOpen, onClose }: RoleSelectorModal
         <div className="px-6 pt-6 pb-4 border-b border-[var(--border)]">
           <button
             onClick={handleClose}
-            className="absolute top-4 right-4 rounded-xl p-2 text-[var(--text-muted)] transition-all hover:bg-[var(--accent-light)] hover:text-[var(--text-primary)]"
+            className="absolute top-4 end-4 rounded-xl p-2 text-[var(--text-muted)] transition-all hover:bg-[var(--accent-light)] hover:text-[var(--text-primary)]"
             aria-label={t("close")}
           >
             <X className="w-4 h-4" />
           </button>
-          <h2 id="role-modal-title" className="font-display text-xl font-bold text-[var(--text-primary)]">
+          <h2 id="role-modal-title" className="cb-display cb-modal__title">
             {t("title")}
           </h2>
           <p className="text-sm text-[var(--text-secondary)] mt-1">{t("subtitle")}</p>
@@ -259,7 +264,7 @@ export default function RoleSelectorModal({ isOpen, onClose }: RoleSelectorModal
         <div className="px-6 pb-5 text-center">
           <p className="text-xs text-[var(--text-muted)]">
             {t("signIn")}{" "}
-            <Link href="/login" onClick={handleClose} className="text-primary-600 hover:underline font-medium">
+            <Link href="/login" onClick={handleClose} className="cb-modal__link">
               {t("signInLink")}
             </Link>
           </p>
@@ -269,7 +274,7 @@ export default function RoleSelectorModal({ isOpen, onClose }: RoleSelectorModal
   }
 
   return (
-    <ModalShell isOpen={isOpen} onClose={handleClose} labelledBy="role-modal-title" className="overflow-hidden">
+    <ModalShell isOpen={isOpen} onClose={handleClose} labelledBy="role-modal-title" className="cb cb-modal overflow-hidden">
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={view}

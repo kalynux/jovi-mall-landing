@@ -3,21 +3,22 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import PricingIllustration from "@/components/illustrations/PricingIllustration.generated";
 import FaqList from "@/components/marketing/FaqList";
 import { formatLimit, PlanGrid, type PlanCopy } from "@/components/marketing/PlanCards";
 import VendorKindTabs, { PROVIDER_PLANS_HASH } from "@/components/marketing/VendorKindTabs";
+import { ArrowRight } from "lucide-react";
 import {
-  CardGrid,
-  CtaBand,
-  DataTable,
-  InfoCard,
-  PageHeader,
+  BackCover,
+  CarbonPage,
+  Chapter,
+  Cover,
+  LedgerTable,
+  More,
+  Note,
   Prose,
-  RelatedLinks,
-  Section,
-  TextLink,
-} from "@/components/marketing/parts";
+  SeeAlso,
+  type Party,
+} from "@/components/marketing/carbon";
 import { breadcrumbJsonLd, offerCatalogJsonLd } from "@/lib/seo/jsonld";
 import { localeAlternates } from "@/lib/seo/alternates";
 import { isLocale, localePath } from "@/i18n/routing";
@@ -69,10 +70,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  * already link to `/pricing#agencies`, and `agency + "s"` would quietly break
  * every one of them.
  */
-const ROLE_SECTIONS: { role: PlanRole; anchor: string; accent: string }[] = [
-  { role: "vendor", anchor: "vendors", accent: "role-vendor" },
-  { role: "agency", anchor: "agencies", accent: "role-agency" },
-  { role: "agent", anchor: "agents", accent: "role-agent" },
+const ROLE_SECTIONS: {
+  role: PlanRole & Party;
+  anchor: string;
+  accent: string;
+  nav: "vendors" | "agencies" | "agents";
+}[] = [
+  { role: "vendor", anchor: "vendors", accent: "role-vendor", nav: "vendors" },
+  { role: "agency", anchor: "agencies", accent: "role-agency", nav: "agencies" },
+  { role: "agent", anchor: "agents", accent: "role-agent", nav: "agents" },
 ];
 
 export default async function PricingPage({ params }: PageProps) {
@@ -151,148 +157,150 @@ export default async function PricingPage({ params }: PageProps) {
     <>
       <JsonLd data={[breadcrumbJsonLd(locale, trail), offerCatalogJsonLd(locale, PATH, offers)]} />
 
-      <PageHeader
-        eyebrow={t("pricing.eyebrow")}
-        title={t("pricing.title")}
-        lead={t("pricing.lead")}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-        aside={
-          <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-glass)] p-4 text-xs leading-relaxed text-[var(--text-muted)]">
-            {t("common.currencyNote")}
-          </p>
-        }
-        illustration={<PricingIllustration />}
-      />
+      {/* The tariff book. The cover's index tabs open each party's rate page;
+          each role's plans are printed on that party's tinted carbon, as rate
+          cards laid on it. Every figure on the page is the live catalogue's. */}
+      <CarbonPage>
+        <Cover
+          title={t("pricing.title")}
+          lead={t("pricing.lead")}
+          crumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} tone="cloth" />}
+          aside={
+            <nav aria-label={t("nav.pricing")}>
+              <ul className="mk-tabs">
+                {ROLE_SECTIONS.map(({ role, anchor, nav }) => (
+                  <li key={role} className={`cb-sheet--${role}`}>
+                    <a href={`#${anchor}`}>
+                      <i className="cb-swatch" aria-hidden="true" />
+                      <span className="mk-tabs__label">{t(`nav.${nav}`)}</span>
+                      <ArrowRight className="cb-arrow" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p className="mk-tabs__note">{t("common.currencyNote")}</p>
+            </nav>
+          }
+        />
 
-      <Section title={t("pricing.howWeEarn.title")} lead={t("pricing.howWeEarn.lead")}>
-        <CardGrid columns={4}>
-          <InfoCard
-            title={t("pricing.howWeEarn.commission.title")}
-            body={t("pricing.howWeEarn.commission.body", facts)}
-          />
-          <InfoCard
-            title={t("pricing.howWeEarn.plans.title")}
-            body={t("pricing.howWeEarn.plans.body", facts)}
-          />
-          <InfoCard
-            title={t("pricing.howWeEarn.credits.title")}
-            body={t("pricing.howWeEarn.credits.body")}
-          />
-          <InfoCard
-            title={t("pricing.howWeEarn.delivery.title")}
-            body={t("pricing.howWeEarn.delivery.body")}
-          />
-        </CardGrid>
-        <p className="mt-6 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)]">
-          {t("pricing.howWeEarn.customerNote")}
-        </p>
-      </Section>
+        <Chapter id="how-we-earn" title={t("pricing.howWeEarn.title")} lead={t("pricing.howWeEarn.lead")} layout="split">
+          <dl className="mk-statement">
+            {(
+              [
+                ["commission", t("pricing.howWeEarn.commission.body", facts)],
+                ["plans", t("pricing.howWeEarn.plans.body", facts)],
+                ["credits", t("pricing.howWeEarn.credits.body")],
+                ["delivery", t("pricing.howWeEarn.delivery.body")],
+              ] as const
+            ).map(([key, body]) => (
+              <div key={key}>
+                <dt className="cb-display">{t(`pricing.howWeEarn.${key}.title`)}</dt>
+                <dd>{body}</dd>
+              </div>
+            ))}
+          </dl>
+          <Note>{t("pricing.howWeEarn.customerNote")}</Note>
+        </Chapter>
 
-      {ROLE_SECTIONS.map(({ role, anchor, accent }, i) => {
-        const plans = plansByRole[role];
+        {ROLE_SECTIONS.map(({ role, anchor, accent }) => {
+          const plans = plansByRole[role];
 
-        const grid = (
-          <div className={accent}>
-            <PlanGrid
-              plans={plans}
-              copy={copy}
-              formatNumber={num}
-              formatPrice={price}
-              highlightCode={highlightCodeFor(plans)}
-            />
-          </div>
-        );
-        const note = (
-          <div className="mt-6 max-w-2xl space-y-2 text-sm leading-relaxed text-[var(--text-muted)]">
-            <p>{t(`pricing.${role}.note`)}</p>
-          </div>
-        );
+          const grid = (
+            <div className={accent}>
+              <PlanGrid
+                plans={plans}
+                copy={copy}
+                formatNumber={num}
+                formatPrice={price}
+                highlightCode={highlightCodeFor(plans)}
+              />
+            </div>
+          );
+          const note = <p className="mk-fine">{t(`pricing.${role}.note`)}</p>;
 
-        if (role === "vendor" && showProviders) {
+          if (role === "vendor" && showProviders) {
+            return (
+              <Chapter
+                key={role}
+                id={anchor}
+                party={role}
+                className="mk-band"
+                title={t("pricing.vendor.title")}
+                // Neutral: the section now holds two kinds of vendor, and the
+                // commission sentence is only true of one. It moved into the
+                // seller panel below.
+                lead={t("pricing.vendorKinds.lead")}
+              >
+                {/* The hash target sits inside the section, so a link to
+                    #service-businesses scrolls here and the switch opens it. */}
+                <span id={PROVIDER_PLANS_HASH} className="block scroll-mt-28" aria-hidden="true" />
+                <VendorKindTabs
+                  question={t("pricing.vendorKinds.question")}
+                  newLabel={t("pricing.vendorKinds.new")}
+                  labels={{
+                    seller: t("pricing.vendorKinds.seller"),
+                    provider: t("pricing.vendorKinds.provider"),
+                  }}
+                  hints={{
+                    seller: t("pricing.vendorKinds.sellerHint"),
+                    provider: t("pricing.vendorKinds.providerHint"),
+                  }}
+                  panels={{
+                    seller: (
+                      <>
+                        <p>{t("pricing.vendor.lead", facts)}</p>
+                        {grid}
+                        {note}
+                      </>
+                    ),
+                    provider: (
+                      <>
+                        <p>{t("pricing.provider.lead")}</p>
+                        <div className={accent}>
+                          <PlanGrid
+                            plans={providerPlans}
+                            copy={copy}
+                            formatNumber={num}
+                            formatPrice={price}
+                            highlightCode={highlightCodeFor(providerPlans)}
+                          />
+                        </div>
+                        {typeof revealFirst === "number" && typeof revealNext === "number" && (
+                          <p className="mk-fine">
+                            {t("pricing.provider.contactCost", { first: revealFirst, next: revealNext })}
+                          </p>
+                        )}
+                        <p className="mk-fine">{t("pricing.provider.note")}</p>
+                      </>
+                    ),
+                  }}
+                />
+              </Chapter>
+            );
+          }
+
           return (
-            <Section
+            <Chapter
               key={role}
               id={anchor}
-              title={t("pricing.vendor.title")}
-              // Neutral: the section now holds two kinds of vendor, and the
-              // commission sentence is only true of one. It moved into the
-              // seller panel below.
-              lead={t("pricing.vendorKinds.lead")}
-              tone={i % 2 === 0 ? "subtle" : "plain"}
+              party={role}
+              className="mk-band"
+              // A role with one or two tiers reads them beside its terms rather
+              // than leaving most of the band empty.
+              layout={plans.filter((plan) => plan.is_active).length < 3 ? "split" : "stack"}
+              title={t(`pricing.${role}.title`)}
+              lead={t(`pricing.${role}.lead`, facts)}
             >
-              {/* The hash target sits inside the section, so a link to
-                  #service-businesses scrolls here and the switch opens it. */}
-              <span id={PROVIDER_PLANS_HASH} className="block scroll-mt-28" aria-hidden="true" />
-              <VendorKindTabs
-                question={t("pricing.vendorKinds.question")}
-                newLabel={t("pricing.vendorKinds.new")}
-                labels={{
-                  seller: t("pricing.vendorKinds.seller"),
-                  provider: t("pricing.vendorKinds.provider"),
-                }}
-                hints={{
-                  seller: t("pricing.vendorKinds.sellerHint"),
-                  provider: t("pricing.vendorKinds.providerHint"),
-                }}
-                panels={{
-                  seller: (
-                    <>
-                      <p className="mb-6 max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)]">
-                        {t("pricing.vendor.lead", facts)}
-                      </p>
-                      {grid}
-                      {note}
-                    </>
-                  ),
-                  provider: (
-                    <>
-                      <p className="mb-6 max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)]">
-                        {t("pricing.provider.lead")}
-                      </p>
-                      <div className={accent}>
-                        <PlanGrid
-                          plans={providerPlans}
-                          copy={copy}
-                          formatNumber={num}
-                          formatPrice={price}
-                          highlightCode={highlightCodeFor(providerPlans)}
-                        />
-                      </div>
-                      <div className="mt-6 max-w-2xl space-y-2 text-sm leading-relaxed text-[var(--text-muted)]">
-                        {typeof revealFirst === "number" && typeof revealNext === "number" && (
-                          <p>{t("pricing.provider.contactCost", { first: revealFirst, next: revealNext })}</p>
-                        )}
-                        <p>{t("pricing.provider.note")}</p>
-                      </div>
-                    </>
-                  ),
-                }}
-              />
-            </Section>
+              {grid}
+              {note}
+            </Chapter>
           );
-        }
+        })}
 
-        return (
-          <Section
-            key={role}
-            id={anchor}
-            title={t(`pricing.${role}.title`)}
-            lead={t(`pricing.${role}.lead`, facts)}
-            tone={i % 2 === 0 ? "subtle" : "plain"}
-          >
-            {grid}
-            {note}
-          </Section>
-        );
-      })}
-
-      <Section id="credits" title={t("pricing.credits.title")}>
-        <Prose paragraphs={[t("pricing.credits.p1", facts), t("pricing.credits.p2", facts)]} />
-        <h3 className="mt-10 font-display text-lg font-semibold text-[var(--text-primary)]">
-          {t("pricing.credits.packsTitle")}
-        </h3>
-        <div className="mt-4 max-w-2xl">
-          <DataTable
+        <Chapter id="credits" title={t("pricing.credits.title")} layout="split">
+          <Prose lead paragraphs={[t("pricing.credits.p1", facts), t("pricing.credits.p2", facts)]} />
+          <h3 className="cb-display mk-subhead">{t("pricing.credits.packsTitle")}</h3>
+          <LedgerTable
             caption={t("pricing.credits.packsCaption")}
             head={[
               t("pricing.credits.creditsHead"),
@@ -304,40 +312,41 @@ export default async function PricingPage({ params }: PageProps) {
               price(pack.price, pack.currency),
               formatUnitPrice(locale, pack.price / pack.credits, pack.currency),
             ])}
+            pen={[0]}
+            num={[1, 2]}
           />
-        </div>
-      </Section>
+        </Chapter>
 
-      <Section title={t("pricing.payment.title")} tone="subtle">
-        <Prose
-          paragraphs={[t("pricing.payment.p1"), t("pricing.payment.p2", facts), t("pricing.payment.p3")]}
+        <Chapter id="paying" title={t("pricing.payment.title")} layout="split">
+          <Prose
+            lead
+            paragraphs={[t("pricing.payment.p1"), t("pricing.payment.p2", facts), t("pricing.payment.p3")]}
+          />
+        </Chapter>
+
+        <Chapter id="questions" title={t("pricing.faqTitle")}>
+          <FaqList items={faqItems} variant="carbon" />
+          <More href="/faq">{t("common.allQuestions")}</More>
+        </Chapter>
+
+        <SeeAlso
+          title={t("common.keepReading")}
+          links={[
+            { href: "/vendors", label: t("nav.vendors"), body: t("pricing.vendor.lead", facts) },
+            { href: "/agencies", label: t("nav.agencies"), body: t("pricing.agency.lead") },
+            { href: "/agents", label: t("nav.agents"), body: t("pricing.agent.lead") },
+          ]}
         />
-      </Section>
 
-      <Section title={t("pricing.faqTitle")}>
-        <FaqList items={faqItems} />
-        <p className="mt-6 text-sm">
-          <TextLink href="/faq">{t("common.allQuestions")}</TextLink>
-        </p>
-      </Section>
-
-      <RelatedLinks
-        title={t("common.keepReading")}
-        links={[
-          { href: "/vendors", label: t("nav.vendors"), body: t("pricing.vendor.lead", facts) },
-          { href: "/agencies", label: t("nav.agencies"), body: t("pricing.agency.lead") },
-          { href: "/agents", label: t("nav.agents"), body: t("pricing.agent.lead") },
-        ]}
-      />
-
-      <CtaBand
-        title={t("pricing.cta.title")}
-        body={t("pricing.cta.body")}
-        finePrint={t("pricing.cta.finePrint", facts)}
-        primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
-        primaryRole="vendor"
-        secondary={{ href: "/faq", label: t("common.ctaFaq") }}
-      />
+        <BackCover
+          title={t("pricing.cta.title")}
+          body={t("pricing.cta.body")}
+          finePrint={t("pricing.cta.finePrint", facts)}
+          primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
+          primaryRole="vendor"
+          secondary={{ href: "/faq", label: t("common.ctaFaq") }}
+        />
+      </CarbonPage>
     </>
   );
 }

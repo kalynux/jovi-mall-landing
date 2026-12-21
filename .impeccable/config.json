@@ -29,6 +29,12 @@
         ],
         "createdAt": "2026-09-22T05:17:11.632Z",
         "reason": "User confirmed 2026-09-22: keep the gradient on the recommended plan's price"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "tahoma",
+        "createdAt": "2026-12-20T10:12:55.167Z",
+        "reason": "Arabic fallback stack (Segoe UI, Tahoma, Arabic Typesetting), same as globals.css :lang(ar); Archivo/Kalam carry no Arabic glyphs; documented under the Arabic rule in DESIGN.md"
       }
     ]
   }

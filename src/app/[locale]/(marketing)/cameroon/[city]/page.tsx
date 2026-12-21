@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import {
-  CtaBand,
-  PageHeader,
-  Prose,
-  Section,
-  TextLink,
-} from "@/components/marketing/parts";
+import { BackCover, CarbonPage, Chapter, Cover, More, Prose } from "@/components/marketing/carbon";
 import { breadcrumbJsonLd, serviceAreaJsonLd } from "@/lib/seo/jsonld";
 import { localeAlternates } from "@/lib/seo/alternates";
 import { isLocale, localePath } from "@/i18n/routing";
@@ -53,6 +48,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/**
+ * One entry in the register of places. The cover carries the city's region
+ * slip, stamped with the city's name and listing the towns the same
+ * registration reaches; the rest of the page is the platform's answer for
+ * that place, and the other entries in the register.
+ */
 export default async function CityPage({ params }: PageProps) {
   const { locale, city: slug } = await params;
   if (!isLocale(locale)) notFound();
@@ -93,92 +94,79 @@ export default async function CityPage({ params }: PageProps) {
         ]}
       />
 
-      <PageHeader
-        eyebrow={t("city.eyebrowPattern", { city: city.name })}
-        title={t("city.titlePattern", { city: city.name })}
-        lead={t(`cities.${city.slug}.lead`)}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-        aside={
-          <dl className="rounded-2xl border border-[var(--border)] bg-[var(--surface-glass)] p-4">
-            <dt className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-              {t("city.regionLabel")}
-            </dt>
-            <dd className="mt-1 font-display text-lg font-semibold text-[var(--text-primary)]">
-              {region}
-            </dd>
-          </dl>
-        }
-      />
-
-      {/* The city-specific half: what is true about commerce here, and why it
-          changes the calculation. Everything below it is the platform answer. */}
-      <Section title={t("city.contextTitle", { city: city.name })}>
-        <Prose paragraphs={[t(`cities.${city.slug}.context`), t(`cities.${city.slug}.angle`)]} />
-      </Section>
-
-      <Section title={t("city.sellingTitle", { city: city.name })} tone="subtle">
-        <Prose paragraphs={[t("city.sellingP1"), t("city.sellingP2", facts)]} />
-        <p className="mt-5 text-sm">
-          <TextLink href="/vendors">{t("nav.vendors")}</TextLink>
-        </p>
-      </Section>
-
-      <Section title={t("city.deliveryTitle", { city: city.name })}>
-        <Prose
-          paragraphs={[
-            t("city.deliveryP1", { city: city.name, region }),
-            t("city.deliveryP2"),
-          ]}
+      <CarbonPage>
+        <Cover
+          title={t("city.titlePattern", { city: city.name })}
+          lead={t(`cities.${city.slug}.lead`)}
+          crumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} tone="cloth" />}
+          aside={
+            <div className="cb-sheet mk-region">
+              <span className="cb-stamp is-landing" aria-hidden="true">
+                {city.name}
+              </span>
+              <dl>
+                <dt className="cb-print">{t("city.regionLabel")}</dt>
+                <dd className="cb-display">{region}</dd>
+                <dd className="cb-pen">{regionTowns.join(" · ")}</dd>
+              </dl>
+            </div>
+          }
         />
-      </Section>
 
-      <Section title={t("city.opportunityTitle", { city: city.name })} tone="subtle">
-        <Prose paragraphs={[t("city.opportunityBody", { ...facts, region })]} />
-        {/* Coverage is registered per region, so the towns beside this city are
-            part of the same registration — a real statement about reach rather
-            than a keyword list. */}
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[var(--text-muted)]">
-          {t("city.regionReach", {
-            region,
-            towns: regionTowns.join(", "),
-          })}
-        </p>
-        <p className="mt-5 text-sm">
-          <TextLink href="/agencies">{t("nav.agencies")}</TextLink>
-        </p>
-      </Section>
+        {/* The city-specific half: what is true about commerce here, and why it
+            changes the calculation. Everything below it is the platform answer. */}
+        <Chapter id="context" title={t("city.contextTitle", { city: city.name })} layout="split">
+          <Prose lead paragraphs={[t(`cities.${city.slug}.context`), t(`cities.${city.slug}.angle`)]} />
+        </Chapter>
 
-      <Section title={t("city.relatedTitle")}>
-        <ul className="flex flex-wrap gap-3">
-          {others.map((other) => (
-            <li key={other.slug}>
-              <Link
-                href={cityPath(other.slug)}
-                className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface-glass)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-primary-400 hover:text-[var(--text-primary)]"
-              >
-                {other.name}
-              </Link>
-            </li>
-          ))}
-          <li>
-            <Link
-              href="/cameroon"
-              className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface-glass)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-primary-400 hover:text-[var(--text-primary)]"
-            >
-              {t("nav.cameroon")}
-            </Link>
-          </li>
-        </ul>
-      </Section>
+        <Chapter id="selling" title={t("city.sellingTitle", { city: city.name })} layout="split">
+          <Prose lead paragraphs={[t("city.sellingP1"), t("city.sellingP2", facts)]} />
+          <More href="/vendors">{t("nav.vendors")}</More>
+        </Chapter>
 
-      <CtaBand
-        title={t("city.ctaTitle", { city: city.name })}
-        body={t("city.ctaBody")}
-        finePrint={t("city.ctaFinePrint")}
-        primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
-        primaryRole="vendor"
-        secondary={{ href: "/pricing", label: t("common.ctaPricing") }}
-      />
+        <Chapter id="delivery" title={t("city.deliveryTitle", { city: city.name })} layout="split">
+          <Prose lead paragraphs={[t("city.deliveryP1", { city: city.name, region }), t("city.deliveryP2")]} />
+        </Chapter>
+
+        <Chapter id="deliver-here" tone="cloth" title={t("city.opportunityTitle", { city: city.name })}>
+          <Prose lead paragraphs={[t("city.opportunityBody", { ...facts, region })]} />
+          {/* Coverage is registered per region, so the towns beside this city are
+              part of the same registration — a real statement about reach rather
+              than a keyword list. */}
+          <p className="mk-fine">
+            {t("city.regionReach", {
+              region,
+              towns: regionTowns.join(", "),
+            })}
+          </p>
+          <More href="/agencies">{t("nav.agencies")}</More>
+        </Chapter>
+
+        <Chapter id="elsewhere" title={t("city.relatedTitle")}>
+          <ul className="mk-index mk-index--places">
+            {[...others.map((other) => ({ href: cityPath(other.slug), label: other.name })), { href: "/cameroon", label: t("nav.cameroon") }].map(
+              (link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="mk-index__link">
+                    <span className="cb-display mk-index__label">{link.label}</span>
+                    <span className="mk-dots" aria-hidden="true" />
+                    <ArrowRight className="cb-arrow mk-index__arrow" aria-hidden="true" />
+                  </Link>
+                </li>
+              )
+            )}
+          </ul>
+        </Chapter>
+
+        <BackCover
+          title={t("city.ctaTitle", { city: city.name })}
+          body={t("city.ctaBody")}
+          finePrint={t("city.ctaFinePrint")}
+          primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
+          primaryRole="vendor"
+          secondary={{ href: "/pricing", label: t("common.ctaPricing") }}
+        />
+      </CarbonPage>
     </>
   );
 }

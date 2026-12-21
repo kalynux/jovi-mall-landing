@@ -6,7 +6,8 @@ import { ArrowRight } from "lucide-react";
 import { useReducedMotionSafe } from "@/lib/reduced-motion";
 
 interface CTAButtonProps {
-  variant?: "primary" | "secondary" | "ghost";
+  /** `ink`: the home page's cover-green button (`.cb-btn--ink`, components/home/carbon-book.css). */
+  variant?: "primary" | "secondary" | "ghost" | "ink";
   size?: "sm" | "md" | "lg";
   href?: string;
   onClick?: () => void;
@@ -87,6 +88,7 @@ const CTAButton = forwardRef<HTMLButtonElement | HTMLAnchorElement, CTAButtonPro
         "bg-[var(--surface-glass)]",
         "hover:bg-[var(--accent-light)] hover:border-primary-400",
       ],
+      variant === "ink" && "cb-btn cb-btn--ink",
       variant === "ghost" && [
         "text-[var(--text-secondary)]",
         "hover:text-[var(--text-primary)]",
@@ -101,7 +103,7 @@ const CTAButton = forwardRef<HTMLButtonElement | HTMLAnchorElement, CTAButtonPro
         style={active ? { x: lx, y: ly } : undefined}
       >
         {children}
-        {showArrow && <ArrowRight className="w-4 h-4" />}
+        {showArrow && <ArrowRight className="cb-arrow w-4 h-4 rtl:rotate-180" aria-hidden="true" />}
       </motion.span>
     );
 

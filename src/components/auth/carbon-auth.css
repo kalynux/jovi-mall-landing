@@ -1,0 +1,382 @@
+/* ============================================================================
+   The Carbon Book, at the door: /login and /register.
+
+   The whole screen is the book's cloth cover. The form is one paper sheet laid
+   on it, with two printed tabs on its top edge (sign in / create account) in
+   place of the old seam medallion. Picking a role turns the sheet into that
+   party's copy: its tint and its ink, the same tokens the home page uses
+   (components/home/carbon-book.css, loaded site-wide). From `lg` up the pitch
+   sits straight on the cloth beside the sheet, with the four copies as strips
+   and the visitor's own pulled out.
+
+   The cloth is its own layer (`.cb-auth__cloth`), not an ancestor of the
+   sheet: `.cb-cloth` re-points the shared colour variables light, and the form
+   components inside the sheet need the theme's own values untouched. Only the
+   bar and the pitch, which do sit on cloth, carry `.cb-cloth` themselves.
+   ========================================================================== */
+
+.cb.cb-auth {
+  min-height: 100svh;
+  background: transparent;
+  isolation: isolate;
+}
+/* No page-long margin rule here: the sheet carries its own. */
+.cb.cb-auth::before { display: none; }
+
+.cb .cb-auth__cloth {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* ── The bar on the cover: brand, the two ways out, language and theme ── */
+
+.cb .cb-auth__bar.cb-cloth {
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 4rem;
+  padding-inline: var(--gutter);
+  max-width: 82rem;
+  margin-inline: auto;
+}
+.cb .cb-auth__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-inline-end: auto;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.cb .cb-auth__brand:focus-visible { outline: 3px solid var(--canary); outline-offset: 3px; }
+.cb .cb-auth__brand .nav-logo-plate {
+  background: #fff;
+  border-radius: 6px;
+  padding: 3px;
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.6);
+}
+.cb .cb-auth__nav { display: flex; align-items: center; gap: 0.375rem; }
+.cb .cb-auth__navlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding-inline: 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.cb .cb-auth__navlink:hover { background-color: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.55); }
+.cb .cb-auth__navlink:focus-visible { outline: 3px solid var(--canary); outline-offset: 2px; }
+.cb .cb-auth__navlink svg { width: 1rem; height: 1rem; flex: none; }
+.cb .cb-auth__controls { display: none; margin-inline-start: 0.375rem; }
+/* The language popover is a light surface even on the cloth. */
+.cb .cb-auth__controls .nav-popover {
+  --text-primary: var(--text-strong);
+  --text-secondary: var(--text-body);
+  --border: var(--border-strong);
+  --accent-light: var(--brand-subtle);
+  --bg-muted: var(--surface-sunken);
+}
+@media (min-width: 640px) {
+  .cb .cb-auth__controls { display: flex; }
+}
+/* The smallest phones keep the wordmark off so Home and Market both fit. */
+@media (max-width: 379.98px) {
+  .cb .cb-auth__brand span { display: none; }
+  .cb .cb-auth__navlink { padding-inline: 0.65rem; }
+}
+
+/* ── The spread: sheet, and (lg) the pitch beside it ──────────────────── */
+
+.cb .cb-auth__spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3.5rem;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding: 3.25rem var(--gutter) clamp(2.5rem, 6vw, 4.5rem);
+}
+@media (min-width: 640px) {
+  .cb .cb-auth__spread { max-width: 40rem; padding-top: 4rem; }
+}
+@media (min-width: 1024px) {
+  .cb .cb-auth__spread {
+    max-width: 82rem;
+    grid-template-columns: minmax(0, 33rem) minmax(0, 1fr);
+    gap: clamp(3.5rem, 7vw, 7rem);
+    align-items: center;
+    min-height: calc(100svh - 4rem);
+    padding-top: 3rem;
+  }
+}
+
+/* Every other auth screen: one sheet, centred. */
+.cb .cb-auth__single {
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 2rem var(--gutter) clamp(2.5rem, 6vw, 4.5rem);
+}
+@media (min-width: 640px) { .cb .cb-auth__single { padding-top: 3.5rem; } }
+.cb .cb-auth__card .cb-auth__title { font-size: clamp(2.1rem, 7vw, 2.75rem); }
+.cb .cb-auth__card .cb-auth__body { margin-top: 1.75rem; }
+
+/* ── The sheet ──────────────────────────────────────────────────────────── */
+
+/* Before a role is picked the sheet is the plain original. `:where` keeps
+   these defaults below `.cb .cb-sheet--vendor` and friends. */
+.cb :where(.cb-auth__sheet) {
+  --sheet-bg: var(--paper);
+  --role-ink: var(--cloth);
+}
+.cb .cb-auth__sheet {
+  --pad-start: 2.1rem;
+  position: relative;
+  padding-block: 1.75rem 1.5rem;
+  padding-inline: var(--pad-start) 1.15rem;
+  transition: background-color 0.45s var(--ease-out);
+}
+html.dark .cb .cb-auth__sheet:not([class*="cb-sheet--"]) { --role-ink: #6fdcaf; }
+/* The sheet's own red margin, like the receipt's. */
+.cb .cb-auth__sheet::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: calc(var(--pad-start) - 0.9rem);
+  width: 2px;
+  background: var(--margin);
+  opacity: 0.85;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .cb .cb-auth__sheet { --pad-start: 3.5rem; padding-block: 2.5rem 2rem; padding-inline: var(--pad-start) 2.5rem; }
+  .cb .cb-auth__sheet::before { inset-inline-start: calc(var(--pad-start) - 1.25rem); }
+}
+
+/* Two printed tabs on the sheet's top edge. The current one is the sheet. */
+.cb .cb-auth__tabs {
+  position: absolute;
+  bottom: 100%;
+  inset-inline-start: 0.75rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+.cb .cb-auth__tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.95rem 0.45rem;
+  border-radius: 4px 4px 0 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.92);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.cb .cb-auth__tab:hover { background: rgba(255, 255, 255, 0.24); }
+.cb .cb-auth__tab:focus-visible { outline: 3px solid var(--canary); outline-offset: 2px; }
+.cb .cb-auth__tab[aria-current="page"] {
+  min-height: 2.75rem;
+  background: var(--sheet-bg);
+  color: var(--role-ink);
+  transition: background-color 0.45s var(--ease-out);
+}
+@media (min-width: 640px) {
+  .cb .cb-auth__tabs { inset-inline-start: 2rem; }
+}
+
+.cb .cb-auth__title {
+  font-size: clamp(2.5rem, 9vw, 3.25rem);
+  line-height: 0.95;
+  color: var(--ink);
+}
+.cb .cb-auth__sub {
+  margin-top: 0.85rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+/* Steps, printed: a numbered box per step, the current one inked solid. */
+.cb .cb-auth__steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 1.5rem; }
+.cb .cb-auth__steps li { display: flex; align-items: center; gap: 0.75rem; }
+.cb .cb-auth__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  color: var(--ink-3);
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 3px;
+}
+.cb .cb-auth__step-n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0;
+}
+.cb .cb-auth__step[aria-current="step"] { color: var(--role-ink); }
+.cb .cb-auth__step[aria-current="step"] .cb-auth__step-n {
+  background: var(--role-ink);
+  border-color: var(--role-ink);
+  color: var(--sheet-bg);
+}
+.cb .cb-auth__step--done { color: var(--role-ink); cursor: pointer; }
+.cb .cb-auth__step--done:hover { text-decoration: underline; text-underline-offset: 4px; }
+.cb .cb-auth__step:focus-visible { outline: 2px solid var(--role-ink); outline-offset: 3px; }
+.cb .cb-auth__step-sep { width: 1.25rem; height: 1px; background: var(--paper-edge); }
+
+.cb .cb-auth__body { margin-top: 2.25rem; }
+@media (min-width: 640px) { .cb .cb-auth__body { margin-top: 2.5rem; } }
+
+/* Perforated foot: where a receipt would tear. */
+.cb .cb-auth__foot {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1.5px dashed var(--paper-edge);
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+.cb .cb-auth__foot a { color: var(--role-ink); font-weight: 700; }
+.cb .cb-auth__downloads {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1.5px dashed var(--paper-edge);
+}
+@media (min-width: 1024px) { .cb .cb-auth__downloads { display: none; } }
+
+/* Role picker cards: styled in components/home/carbon-book.css (shared with
+   the Get Started modal). */
+
+/* ── The pitch, on the cloth (lg+) ────────────────────────────────────── */
+
+.cb .cb-auth__pitch.cb-cloth { display: none; background: none; color: #fff; }
+@media (min-width: 1024px) { .cb .cb-auth__pitch.cb-cloth { display: block; } }
+.cb .cb-auth__pitch {
+  /* Inks that read on the cloth (the dark theme's, in either theme). */
+  --ink-customer: #8fe5c0;
+  --ink-vendor: #8fe5c0;
+  --ink-agency: #a9c6ff;
+  --ink-agent: #f6cf7a;
+}
+.cb .cb-auth__pitch-title {
+  font-size: clamp(3rem, 4.6vw, 4.75rem);
+  max-width: 13ch;
+  color: #fff;
+}
+.cb .cb-auth__pitch-body {
+  margin-top: 1.25rem;
+  max-width: 32rem;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: rgba(236, 249, 242, 0.88);
+}
+.cb .cb-auth__points { margin-top: 2rem; max-width: 32rem; }
+.cb .cb-auth__points li {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding-block: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 1rem;
+  color: #fff;
+}
+.cb .cb-auth__points li:last-child { border-bottom: 1px solid rgba(255, 255, 255, 0.18); }
+.cb .cb-auth__points svg { width: 1.1rem; height: 1.1rem; flex: none; color: var(--pitch-ink, var(--canary)); }
+
+/* The four copies as strips; the visitor's slides out and is marked. */
+.cb .cb-auth__strips { margin-top: 2.5rem; max-width: 26rem; display: grid; gap: 0.3rem; }
+.cb .cb-auth__strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.25rem;
+  padding-inline: 0.9rem;
+  border-radius: 2px;
+  background: var(--strip-bg);
+  color: var(--strip-ink);
+  box-shadow: 0 8px 16px -12px rgba(0, 0, 0, 0.6);
+  transition: background-color 0.35s var(--ease-out), color 0.35s var(--ease-out), translate 0.45s var(--ease-out);
+}
+/* Paper in both themes: the strips sit on the cloth, which stays green, and
+   the dark theme's tints would sink into it. */
+.cb .cb-auth__strip[data-role="customer"] { --strip-bg: #ffffff; --strip-ink: #0b6b45; rotate: -0.6deg; }
+.cb .cb-auth__strip[data-role="vendor"] { --strip-bg: #d9f2e3; --strip-ink: #066844; rotate: 0.5deg; }
+.cb .cb-auth__strip[data-role="agency"] { --strip-bg: #dce7f7; --strip-ink: #1e4fb8; rotate: -0.3deg; }
+.cb .cb-auth__strip[data-role="agent"] { --strip-bg: #fbebb5; --strip-ink: #8a4a06; rotate: 0.7deg; }
+/* Once a role is picked the other three go to empty outlines: only the
+   visitor's copy is still a sheet. */
+.cb .cb-auth__strips[data-picked] .cb-auth__strip:not([data-on="true"]) {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+.cb .cb-auth__strip[data-on="true"] { opacity: 1; translate: 1.25rem 0; }
+[dir="rtl"] .cb .cb-auth__strip[data-on="true"] { translate: -1.25rem 0; }
+.cb .cb-auth__strip .cb-pen { color: #24358f; font-size: 1.05rem; }
+.cb .cb-auth__pitch .cb-auth__apps { margin-top: 2.25rem; }
+
+/* ── The form itself, filled in on the sheet ──────────────────────────── */
+
+/* Fields: square-cornered boxes ruled in the sheet's ink, on plain paper. */
+.cb .cb-auth__sheet .rounded-2xl { border-radius: 4px; }
+.cb .cb-auth__sheet input.peer,
+.cb .cb-auth__sheet .field {
+  border-radius: 4px;
+  background-color: var(--paper);
+  border-color: color-mix(in srgb, var(--role-ink) 26%, var(--paper-edge));
+}
+.cb .cb-auth__sheet input.peer:hover { border-color: color-mix(in srgb, var(--role-ink) 50%, var(--paper-edge)); }
+.cb .cb-auth__sheet input.peer:focus,
+.cb .cb-auth__sheet .field:focus {
+  border-color: var(--role-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--role-ink) 18%, transparent);
+}
+.cb .cb-auth__sheet input.peer:focus + label { color: var(--role-ink); }
+
+/* Phone / email: two printed options rather than a pill track. */
+.cb .cb-auth__sheet [role="radiogroup"] { border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--role-ink) 22%, transparent); background: transparent; }
+.cb .cb-auth__sheet [role="radiogroup"] > button { border-radius: 3px; }
+.cb .cb-auth__sheet [role="radiogroup"] > [aria-checked="true"] { background: var(--role-ink); color: var(--sheet-bg); box-shadow: none; }
+
+/* The submit button is the sheet's ink, like the CTAs on the party copies. */
+.cb .cb-auth__sheet .btn-primary {
+  min-height: 3.25rem;
+  border-radius: 3px;
+  background: var(--role-ink);
+  font-size: 1rem;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18), 0 12px 22px -14px rgba(4, 49, 31, 0.7);
+}
+.cb .cb-auth__sheet .btn-primary:hover {
+  background: color-mix(in srgb, var(--role-ink) 86%, #000);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16), 0 16px 26px -14px rgba(4, 49, 31, 0.75);
+}
+.cb .cb-auth__sheet .btn-primary:focus-visible { outline: 3px solid var(--ballpoint); outline-offset: 3px; }
+/* Dark theme inks are light, so the label goes dark on them. */
+html.dark .cb .cb-auth__sheet .btn-primary { color: #12110d; }
+html.dark .cb .cb-auth__sheet .btn-primary:hover { background: color-mix(in srgb, var(--role-ink) 86%, #fff); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cb .cb-auth__sheet, .cb .cb-auth__tab, .cb .cb-auth__strip { transition: none !important; }
+}

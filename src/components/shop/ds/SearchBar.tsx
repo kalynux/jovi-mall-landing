@@ -18,6 +18,7 @@ export function SearchBar({ value, onChange, onClear, placeholder, filled }: Sea
 
   return (
     <div
+      className="ds-search"
       style={{
         display: "flex",
         alignItems: "center",

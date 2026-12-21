@@ -41,16 +41,20 @@ export function PriceDisplay({ amount, compareAt, currency = "XAF", range, size 
   const onSale = !range && Boolean(compareAt && compareAt > amount);
 
   const amountStyle: CSSProperties = {
-    fontFamily: "var(--font-sans)",
+    // The shop sets the price face as printed figures (carbon-shop.css);
+    // the fallbacks are the plain sans.
+    fontFamily: "var(--font-price, var(--font-sans))",
+    fontVariationSettings: "var(--price-axes, normal)",
+    fontStretch: "var(--price-stretch, normal)",
     fontWeight: 800,
     fontSize: fs,
-    letterSpacing: "-0.01em",
+    letterSpacing: "var(--price-tracking, -0.01em)",
     fontVariantNumeric: "tabular-nums",
     color: onSale ? "var(--price-sale)" : "var(--price)",
   };
 
   return (
-    <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+    <span style={{ display: "inline-flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
       {/*
           “from” and the amount are one message, not a word glued to a number:
           the preposition is not always what precedes the figure, and the two

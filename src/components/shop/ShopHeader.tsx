@@ -16,10 +16,11 @@ function CountDot({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
     <span
+      className="cbs-dot"
       style={{
         position: "absolute",
         top: -5,
-        right: -6,
+        insetInlineEnd: -6,
         background: "var(--danger)",
         color: "#fff",
         fontSize: 10,
@@ -62,6 +63,14 @@ function CountDot({ n }: { n: number }) {
  *
  * ── What is not here any more ────────────────────────────────────────────────
  *
+ * ── It is the cloth cover ───────────────────────────────────────────────────
+ *
+ * The Carbon Book: every screen of the site starts on the emerald book-cloth,
+ * and the shop starts on it too, as a thin strip. Its colours are in
+ * `carbon-shop.css` (`.cbs-bar`), not inline, so the theme can re-point them.
+ * The native status bar sits over it and is set to light content for that
+ * reason; see `NativeShell`.
+ *
  * The theme toggle. Dark mode is a setting, it is already a row on the account
  * screen, and a control that restyles everything does not need to be one tap
  * from everywhere — it needs to be findable once. It was also spending a phone's
@@ -102,8 +111,7 @@ export function ShopHeader() {
 
   return (
     <header
-      className="shop-header sticky top-0 z-[200] flex-none border-b"
-      style={{ background: "var(--surface)", borderColor: "var(--border-subtle)" }}
+      className="shop-header cbs-bar sticky top-0 z-[200] flex-none"
     >
       <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-2 px-4 sm:px-6">
         {showBack && (
@@ -114,7 +122,7 @@ export function ShopHeader() {
             onClick={goBack}
             // Pulled into the page gutter so the glyph, rather than the edge of
             // its tap target, lines up with the content below it.
-            style={{ marginInlineStart: -10 }}
+            style={{ marginInlineStart: -10, color: "inherit" }}
           />
         )}
 
@@ -123,20 +131,17 @@ export function ShopHeader() {
           className="me-1 hidden items-center gap-2 md:flex"
           aria-label={t("brandHome")}
         >
-          <WiMallMark style={{ width: 22, height: 22 }} />
+          <WiMallMark className="cbs-bar__plate" style={{ width: 26, height: 26 }} />
           {/*
             The wordmark. Not copy and never translated: it is the same five
             letters in every language we ship, and the hyphen is load-bearing —
             the product is Wi-Mall on wi-mall.com, and wimall.com is somebody
-            else's. Split in two only so the second half can take the brand
-            colour. Also named in the ALLOWLIST in scripts/check-i18n.mjs.
+            else's. Split in two only so the second half can take the canary
+            accent of the cloth. Also named in the ALLOWLIST in scripts/check-i18n.mjs.
           */}
           {/* eslint-disable react/jsx-no-literals */}
-          <span
-            className="font-display"
-            style={{ fontWeight: 800, fontSize: 19, letterSpacing: "-0.03em", color: "var(--text-strong)" }}
-          >
-            Wi-<span style={{ color: "var(--brand)" }}>Mall</span>
+          <span className="cbs-bar__mark">
+            Wi-<em>Mall</em>
           </span>
           {/* eslint-enable react/jsx-no-literals */}
         </Link>
@@ -149,16 +154,13 @@ export function ShopHeader() {
           `AccountShell`.
         */}
         <span
+          className="cbs-bar__title"
           style={{
             flex: 1,
             minWidth: 0,
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
-            fontSize: 17,
-            fontWeight: 800,
-            letterSpacing: "-0.02em",
-            color: "var(--text-strong)",
           }}
         >
           {title}
@@ -171,8 +173,8 @@ export function ShopHeader() {
             href="/shop/account/notifications/settings"
             aria-label={tKey("shop.nav.titles.notificationSettings")}
             title={tKey("shop.nav.titles.notificationSettings")}
-            className="inline-flex items-center justify-center rounded-[12px]"
-            style={{ width: 40, height: 40, color: "var(--text-body)" }}
+            className="cbs-bar__btn inline-flex items-center justify-center"
+            style={{ width: 40, height: 40 }}
           >
             <Icon name="settings" size={21} />
           </Link>
@@ -186,8 +188,8 @@ export function ShopHeader() {
                 ? t("notificationsUnread", { n: unread })
                 : tKey("shop.nav.titles.notifications")
             }
-            className="relative inline-flex items-center justify-center rounded-[12px] transition-colors"
-            style={{ width: 40, height: 40, color: "var(--text-body)" }}
+            className="cbs-bar__btn relative inline-flex items-center justify-center"
+            style={{ width: 40, height: 40 }}
           >
             <Icon name="bell" size={21} />
             <CountDot n={unread} />
@@ -208,13 +210,9 @@ export function ShopHeader() {
               href={tab.href}
               aria-label={tKey(tab.labelKey)}
               title={tKey(tab.labelKey)}
-              className="relative hidden items-center justify-center rounded-[12px] transition-colors md:inline-flex"
-              style={{
-                width: 40,
-                height: 40,
-                color: active ? "var(--brand-hover)" : "var(--text-body)",
-                background: active ? "var(--brand-subtle)" : "transparent",
-              }}
+              aria-current={active ? "page" : undefined}
+              className="cbs-bar__btn relative hidden items-center justify-center md:inline-flex"
+              style={{ width: 40, height: 40 }}
             >
               <Icon name={tab.icon} size={22} />
               <CountDot n={badgeFor(tab.href)} />

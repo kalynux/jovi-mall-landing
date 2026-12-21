@@ -58,7 +58,11 @@ export function Badge({
 
   return (
     <span
+      className="ds-badge"
+      data-variant={variant}
       style={{
+        // The stamp ink, for the shop's Carbon Book stamp (carbon-shop.css).
+        ["--stamp-ink" as string]: c.fg,
         display: "inline-flex",
         alignItems: "center",
         gap: 5,

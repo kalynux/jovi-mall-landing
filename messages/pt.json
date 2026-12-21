@@ -333,6 +333,66 @@
         "ctaPrimary": "Começar grátis",
         "finePrint": "Grátis para sempre, com espaço para {starterProducts} · Sem taxas ocultas"
     },
+    "home": {
+        "hero": {
+            "subtitle": "Converse no WhatsApp e o pedido se escreve sozinho. O vendedor, a agência de entregas e o entregador ficam cada um com sua via, e cada um recebe."
+        },
+        "receipt": {
+            "aria": "Exemplo: uma conversa no WhatsApp que vira um recibo de pedido",
+            "title": "Recibo do pedido",
+            "number": "Nº",
+            "example": "Pedido de exemplo · Douala",
+            "item": "WiBuds Pro × 1",
+            "delivery": "Entrega no mesmo dia, Douala",
+            "payment": "Pago com Mobile Money",
+            "total": "Total",
+            "stamp": "Confirmado",
+            "copies": {
+                "customer": "Sua via",
+                "vendor": "Via do vendedor",
+                "agency": "Via da agência",
+                "agent": "Via do entregador"
+            }
+        },
+        "ledger": {
+            "colTime": "Hora",
+            "colEntry": "Registro",
+            "colParty": "Parte",
+            "colStatus": "Situação",
+            "example": "Horários de exemplo",
+            "parties": {
+                "customer": "Cliente",
+                "platform": "Wi-Mall",
+                "vendor": "Vendedor",
+                "agency": "Agência",
+                "agent": "Entregador"
+            },
+            "status": {
+                "s1": "Recebido",
+                "s2": "Encontrado",
+                "s3": "Pago",
+                "s4": "Atribuído",
+                "s5": "Entregue",
+                "s6": "Repassado"
+            }
+        },
+        "copies": {
+            "title1": "Quatro vias.",
+            "title2": "Uma venda.",
+            "intro": "Cada pedido é escrito uma vez e guardado por todos que ele envolve. O Wi-Mall é o talão que os une: não vendemos os produtos e não fazemos as entregas. Conectamos os vendedores, agências e entregadores independentes que fazem.",
+            "keepsLabel": "Fica com",
+            "keepsCustomer": "O pedido e o rastreamento ao vivo, na própria conversa",
+            "keepsVendor": "A venda, paga a cada pedido",
+            "keepsAgency": "A entrega e sua comissão",
+            "keepsAgent": "A corrida, paga a cada entrega",
+            "customerLink": "Como comprar"
+        },
+        "builtFor": {
+            "signal": "Sinal",
+            "sending": "Enviando…",
+            "sent": "Enviado"
+        }
+    },
     "modal": {
         "title": "Como você está entrando?",
         "subtitle": "Escolha seu papel para começar com o onboarding certo.",
@@ -391,6 +451,9 @@
         "customerWaCta": "Continuar no WhatsApp",
         "customerWaBack": "Escolher outro papel",
         "backToHome": "Voltar ao início",
+        "navHome": "Início",
+        "navMarket": "Mercado",
+        "switchAria": "Entrar ou criar uma conta",
         "welcomeBack": "Bem-vindo de volta",
         "stepRole": "Papel",
         "stepDetails": "Dados",
@@ -1052,7 +1115,8 @@
             "allQuestions": "Ver todas as perguntas",
             "currencyNote": "Os preços estão em FCFA (XAF), a moeda do mercado que a Wi-Mall atende primeiro.",
             "faqShort": "FAQ",
-            "openFormNewTab": "Abrir o formulário num separador novo"
+            "openFormNewTab": "Abrir o formulário num separador novo",
+            "contents": "Índice"
         },
         "plans": {
             "free": "Grátis",

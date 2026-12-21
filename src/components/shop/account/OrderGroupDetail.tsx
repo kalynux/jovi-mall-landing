@@ -249,7 +249,7 @@ function GroupSummary({
       <AccountCard style={{ marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 20, fontWeight: 800, color: "var(--text-strong)" }}>
+            <div className="cbs-figure" style={{ fontSize: 24, fontWeight: 800, color: "var(--text-strong)" }}>
               {formatMoney(group.totalAmount, group.currency)}
             </div>
             <div className="muted" style={{ fontSize: 12.5, marginTop: 3 }}>

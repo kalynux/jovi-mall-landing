@@ -333,6 +333,66 @@
         "ctaPrimary": "Commencer gratuitement",
         "finePrint": "Gratuit à vie, avec de la place pour {starterProducts} · Sans frais cachés"
     },
+    "home": {
+        "hero": {
+            "subtitle": "Discutez sur WhatsApp et la commande s'écrit toute seule. Le vendeur, l'agence de livraison et le livreur gardent chacun leur copie, et chacun est payé."
+        },
+        "receipt": {
+            "aria": "Exemple : une discussion WhatsApp qui s'écrit en reçu de commande",
+            "title": "Reçu de commande",
+            "number": "N°",
+            "example": "Commande d'exemple · Douala",
+            "item": "WiBuds Pro × 1",
+            "delivery": "Livraison le jour même, Douala",
+            "payment": "Payé par Mobile Money",
+            "total": "Total",
+            "stamp": "Confirmé",
+            "copies": {
+                "customer": "Votre copie",
+                "vendor": "Copie vendeur",
+                "agency": "Copie agence",
+                "agent": "Copie livreur"
+            }
+        },
+        "ledger": {
+            "colTime": "Heure",
+            "colEntry": "Opération",
+            "colParty": "Acteur",
+            "colStatus": "Statut",
+            "example": "Heures d'exemple",
+            "parties": {
+                "customer": "Client",
+                "platform": "Wi-Mall",
+                "vendor": "Vendeur",
+                "agency": "Agence",
+                "agent": "Livreur"
+            },
+            "status": {
+                "s1": "Reçu",
+                "s2": "Trouvé",
+                "s3": "Payé",
+                "s4": "Attribué",
+                "s5": "Livré",
+                "s6": "Versé"
+            }
+        },
+        "copies": {
+            "title1": "Quatre copies.",
+            "title2": "Une seule vente.",
+            "intro": "Chaque commande est écrite une fois et conservée par tous ceux qu'elle concerne. Wi-Mall est le carnet qui les relie : nous ne vendons pas les produits et nous n'assurons pas les livraisons. Nous connectons les vendeurs, agences et livreurs indépendants qui le font.",
+            "keepsLabel": "Garde",
+            "keepsCustomer": "La commande et son suivi en direct, dans la discussion",
+            "keepsVendor": "La vente, payée à chaque commande",
+            "keepsAgency": "La livraison et sa commission",
+            "keepsAgent": "La course, payée à chaque livraison",
+            "customerLink": "Comment acheter"
+        },
+        "builtFor": {
+            "signal": "Réseau",
+            "sending": "Envoi…",
+            "sent": "Envoyé"
+        }
+    },
     "modal": {
         "title": "Comment vous rejoignez-nous ?",
         "subtitle": "Choisissez votre rôle pour démarrer avec le bon onboarding.",
@@ -391,6 +451,9 @@
         "customerWaCta": "Continuer sur WhatsApp",
         "customerWaBack": "Choisir un rôle différent",
         "backToHome": "Retour à l'accueil",
+        "navHome": "Accueil",
+        "navMarket": "Marché",
+        "switchAria": "Se connecter ou créer un compte",
         "welcomeBack": "Bon retour",
         "stepRole": "Rôle",
         "stepDetails": "Détails",
@@ -1052,7 +1115,8 @@
             "allQuestions": "Voir toutes les questions",
             "currencyNote": "Les prix sont en FCFA (XAF), la monnaie du marché que Wi-Mall sert en premier.",
             "faqShort": "FAQ",
-            "openFormNewTab": "Ouvrir le formulaire dans un nouvel onglet"
+            "openFormNewTab": "Ouvrir le formulaire dans un nouvel onglet",
+            "contents": "Sommaire"
         },
         "plans": {
             "free": "Gratuit",

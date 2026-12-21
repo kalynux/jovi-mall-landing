@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Check, Megaphone, Store } from "lucide-react";
+import { Megaphone, Store } from "lucide-react";
 import type { VendorKind } from "@/lib/marketing/plans.api";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +28,9 @@ import { cn } from "@/lib/utils";
  * **Both panels are in the HTML**, the inactive one `hidden`. The prices are
  * server-rendered for search engines, and a tab that fetched its content would
  * hide one kind's prices from them.
+ *
+ * Drawn as the Carbon Book's form boxes (carbon-marketing.css): two sheets, the
+ * chosen one ruled in the vendor ink with a pen tick in its box.
  *
  * `#service-businesses` in the URL opens on the provider tab, so a link from
  * anywhere else lands on the right prices.
@@ -74,15 +77,15 @@ export default function VendorKindTabs({
   };
 
   return (
-    <div>
-      <p id={`${baseId}-question`} className="mb-3 font-display text-lg font-bold text-[var(--text-primary)]">
+    <div className="mk-kinds">
+      <p id={`${baseId}-question`} className="cb-display mk-kinds__q">
         {question}
       </p>
 
       <div
         role="tablist"
         aria-labelledby={`${baseId}-question`}
-        className="role-vendor mb-10 grid max-w-3xl grid-cols-2 gap-3 sm:gap-4"
+        className="mk-kinds__list"
         onKeyDown={(e) => {
           // Two tabs, so every arrow means "the other one", in either direction.
           if (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(e.key)) {
@@ -109,48 +112,32 @@ export default function VendorKindTabs({
               aria-controls={`${baseId}-panel-${option}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => select(option)}
-              className={cn(
-                "relative flex min-w-0 flex-col items-start gap-3 rounded-2xl border-2 p-4 text-start sm:flex-row sm:items-center sm:gap-4 sm:p-5",
-                "bg-[var(--surface)] transition-[border-color,box-shadow,transform] duration-200",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
-                selected
-                  ? "border-role shadow-lg"
-                  : "border-[var(--border)] shadow-sm hover:-translate-y-0.5 hover:border-role-soft hover:shadow-md motion-reduce:transform-none"
-              )}
+              className={cn("mk-kind", selected && "is-on")}
             >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl transition-colors sm:h-12 sm:w-12",
-                  selected ? "bg-role text-white" : "bg-role-soft text-role"
-                )}
-              >
-                <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+              <Icon className="mk-kind__icon" aria-hidden="true" />
+
+              <span className="mk-kind__text">
+                <span className="mk-kind__label">
+                  {labels[option]}
+                  {option === "provider" && <span className="cb-stamp mk-kind__new">{newLabel}</span>}
+                </span>
+                <span className="mk-kind__hint">{hints[option]}</span>
               </span>
 
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-display text-[15px] font-bold leading-tight text-[var(--text-primary)] sm:text-lg">
-                    {labels[option]}
-                  </span>
-                  {option === "provider" && <span className="tag">{newLabel}</span>}
-                </span>
-                <span className="mt-1 block text-[13px] leading-snug text-[var(--text-muted)] sm:text-sm">
-                  {hints[option]}
-                </span>
-              </span>
-
-              {/* The radio-style mark: filled with a check when chosen, an
-                  empty ring otherwise, so "these are two options" reads at a
-                  glance even before either is tapped. */}
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "absolute end-3 top-3 flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors sm:static sm:flex-shrink-0",
-                  selected ? "border-role bg-role text-white" : "border-[var(--border-strong)] bg-[var(--surface)]"
+              {/* The box on a form: ticked in pen when chosen, empty otherwise,
+                  so "these are two options" reads before either is tapped. */}
+              <span aria-hidden="true" className="mk-kind__box">
+                {selected && (
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M3.5 13.2c1.9 1 3.6 2.9 4.9 5.6C11.2 12.4 15.4 7.1 20.8 3.6"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 )}
-              >
-                {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
               </span>
             </button>
           );

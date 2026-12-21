@@ -76,8 +76,7 @@ export function ShopBottomNav() {
       ref={ref}
       className="shop-tabbar z-[200] flex flex-none md:hidden"
       style={{
-        background: "var(--surface)",
-        borderTop: "1px solid var(--border)",
+        // Surface and edge: `.shop-tabbar` in carbon-shop.css.
         /**
          * The bottom padding is the home indicator's, and it comes from two
          * places because on Android neither alone is enough.
@@ -104,8 +103,8 @@ export function ShopBottomNav() {
           <Link
             key={it.href}
             href={it.href}
-            className="relative flex flex-1 flex-col items-center gap-1 py-1.5"
-            style={{ color: active ? "var(--brand-hover)" : "var(--text-muted)", fontSize: 10.5, fontWeight: 700 }}
+            aria-current={active ? "page" : undefined}
+            className="cbs-tab relative flex flex-1 flex-col items-center gap-1 py-1.5"
           >
             <span className="relative">
               <Icon
@@ -119,7 +118,7 @@ export function ShopBottomNav() {
                   style={{
                     position: "absolute",
                     top: -4,
-                    right: -8,
+                    insetInlineEnd: -8,
                     background: "var(--danger)",
                     color: "#fff",
                     fontSize: 9,

@@ -44,7 +44,7 @@ interface RoleCtaButtonProps {
     role: CtaRole;
     /** The surface's own marketing copy, used for register / add-role. */
     fallbackLabel: string;
-    variant?: "primary" | "secondary";
+    variant?: "primary" | "secondary" | "ink";
     size?: "sm" | "md";
     showArrow?: boolean;
     className?: string;

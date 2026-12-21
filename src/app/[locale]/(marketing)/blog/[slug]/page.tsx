@@ -4,15 +4,17 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import { CtaBand, Section } from "@/components/marketing/parts";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import ArticleBody from "@/components/blog/ArticleBody";
+import { CategoryMark } from "@/components/blog/ArticleCard";
 import ArticleMeta from "@/components/blog/ArticleMeta";
 import AuthorCard, { AuthorByline } from "@/components/blog/AuthorCard";
 import CoverArt from "@/components/blog/CoverArt";
-import { ArticleGrid } from "@/components/blog/parts";
+import { ArticleRegister, BlogBackCover } from "@/components/blog/parts";
 import ReadingProgress from "@/components/blog/ReadingProgress";
 import ShareRow from "@/components/blog/ShareRow";
 import TableOfContents, { tocEntries } from "@/components/blog/TableOfContents";
+import "@/components/blog/carbon-blog.css";
 import { blogPostingJsonLd, breadcrumbJsonLd, faqPageJsonLd } from "@/lib/seo/jsonld";
 import { variantAlternates } from "@/lib/seo/alternates";
 import { absoluteUrl } from "@/lib/site";
@@ -203,43 +205,34 @@ export default async function ArticlePage({ params }: PageProps) {
         ]}
       />
 
-      <ReadingProgress targetId="article-body" />
+      {/* The entry. The cover is the book's cloth with the headline on it; the
+          article's own cover image is pasted in across the cloth's edge; the
+          text is set on plain paper beside the contents rail; the page closes
+          on the back cover. The category's carbon tint (its accent class)
+          inks the tab, the slips and the stamp-coloured accents. */}
+      <div className={`cb cbj cbj-article ${article.category.accent}`}>
+        <ReadingProgress targetId="article-body" />
 
-      {/* ─── Header ─────────────────────────────────────────────────────── */}
-      <header className={`relative overflow-hidden border-b border-[var(--border)] ${article.category.accent}`}>
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 70% 60% at 50% -10%, color-mix(in srgb, var(--role) 15%, transparent), transparent 70%)",
-          }}
-        />
-        <div className="container-xl relative z-10 px-4 pb-10 pt-8 sm:px-6 lg:px-8 lg:pb-14 lg:pt-12">
-          <Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />
+        {/* ─── Cover ──────────────────────────────────────────────────────── */}
+        <header className="cb-cloth cb-top-cloth cbj-ahead">
+          <div className="cb-wrap">
+            <div className="cbj-crumbs">
+              <Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />
+            </div>
 
-          <div className="mt-6 max-w-3xl">
-            <Link
-              href={categoryPath(article.category.slug)}
-              className="tag transition-opacity hover:opacity-80"
-            >
-              {article.category.label}
+            <Link href={categoryPath(article.category.slug)} className="cbj-cattab">
+              <CategoryMark label={article.category.label} />
             </Link>
 
-            <h1 className="mt-4 font-display text-3xl font-bold leading-[1.12] tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
-              {article.title}
-            </h1>
+            <h1 className="cb-display cbj-ahead__title">{article.title}</h1>
 
-            <p className="mt-5 text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-              {article.excerpt}
-            </p>
+            <p className="cbj-ahead__lede">{article.excerpt}</p>
 
             {/* Stacks on a phone; the byline and the share row sit on one line
                 once there is room for both. */}
-            <div className="mt-7 flex flex-col gap-5 border-t border-[var(--border)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
+            <div className="cbj-ahead__meta">
+              <div className="cbj-ahead__who">
                 <AuthorByline author={article.author} />
-                <span aria-hidden="true" className="h-8 w-px bg-[var(--border)]" />
                 <ArticleMeta
                   locale={locale}
                   publishedAt={article.publishedAt}
@@ -249,46 +242,44 @@ export default async function ArticlePage({ params }: PageProps) {
               <ShareRow url={url} title={article.title} labels={shareLabels} />
             </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* ─── Cover ──────────────────────────────────────────────────────── */}
-      <div className="container-xl px-4 pt-8 sm:px-6 lg:px-8">
-        <div className={`overflow-hidden rounded-2xl border border-[var(--border)] ${article.category.accent}`}>
-          {/* Plain <img> — no article ships a cover yet; see ArticleCard. */}
-          {article.cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={article.cover.url}
-              alt={article.cover.alt}
-              width={article.cover.width}
-              height={article.cover.height}
-              className="aspect-[16/9] w-full object-cover lg:aspect-[21/9]"
-              
-            />
-          ) : (
-            <CoverArt seed={article.id} variant="hero" className="aspect-[16/9] w-full lg:aspect-[21/9]" />
-          )}
+        {/* ─── Cover image, pasted across the cloth's edge ────────────────── */}
+        <div className="cb-wrap cbj-plate">
+          <div className="cbj-plate__frame">
+            {article.cover ? (
+              // Plain <img>: next.config carries no remote host for the CDN the
+              // covers live on. width/height reserve the box.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={article.cover.url}
+                alt={article.cover.alt}
+                width={article.cover.width}
+                height={article.cover.height}
+                fetchPriority="high"
+              />
+            ) : (
+              <CoverArt seed={article.id} variant="hero" />
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* ─── Body + contents ────────────────────────────────────────────── */}
-      <div className="container-xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-14">
+        {/* ─── Body + contents ────────────────────────────────────────────── */}
+        <div className="cb-wrap cbj-read">
           {/* First in the DOM so the collapsed contents list sits above the
               article on a phone; `order` moves it into the rail from lg, where
               grid stretch gives the sticky child a column to stick inside. */}
-          <div className="lg:order-2">
+          <div className="cbj-read__rail">
             <TableOfContents entries={entries} label={tb("tocLabel")} />
           </div>
 
-          <div className="min-w-0 lg:order-1">
+          <div className="cbj-read__main">
             {/* The id ReadingProgress measures. */}
             <article id="article-body">
               <ArticleBody body={article.body} />
             </article>
 
-            <div className="mt-10 flex flex-col gap-6 border-t border-[var(--border)] pt-8">
+            <div className="cbj-foot">
               <ShareRow url={url} title={article.title} labels={shareLabels} />
               <AuthorCard author={article.author} label={tb("authorLabel")} />
             </div>
@@ -296,58 +287,58 @@ export default async function ArticlePage({ params }: PageProps) {
             {/* Prev/next in this locale's reading order. Present only when
                 there is one — an empty half would read as a broken link. */}
             {(adjacent.previous || adjacent.next) && (
-              <nav
-                aria-label={tb("moreArticles")}
-                className="mt-8 grid gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2"
-              >
+              <nav aria-label={tb("moreArticles")} className="cbj-pager">
                 {adjacent.previous ? (
                   <Link
                     href={articlePath(adjacent.previous.slug)}
-                    className={`card group flex flex-col gap-1.5 p-5 ${adjacent.previous.category.accent}`}
+                    className={`cbj-slip ${adjacent.previous.category.accent}`}
                   >
-                    <span className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                      ← {tb("previous")}
+                    <span className="cb-print cbj-slip__dir">
+                      <ArrowLeft className="cb-arrow h-4 w-4" aria-hidden="true" />
+                      {tb("previous")}
                     </span>
-                    <span className="font-display text-sm font-semibold leading-snug text-[var(--text-primary)] transition-colors group-hover:text-role">
-                      {adjacent.previous.title}
-                    </span>
+                    <span className="cbj-slip__title">{adjacent.previous.title}</span>
                   </Link>
                 ) : (
-                  <span aria-hidden="true" className="hidden sm:block" />
+                  <span aria-hidden="true" className="cbj-pager__gap" />
                 )}
                 {adjacent.next && (
                   <Link
                     href={articlePath(adjacent.next.slug)}
-                    className={`card group flex flex-col items-end gap-1.5 p-5 text-end ${adjacent.next.category.accent}`}
+                    className={`cbj-slip cbj-slip--next ${adjacent.next.category.accent}`}
                   >
-                    <span className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                      {tb("next")} →
+                    <span className="cb-print cbj-slip__dir">
+                      {tb("next")}
+                      <ArrowRight className="cb-arrow h-4 w-4" aria-hidden="true" />
                     </span>
-                    <span className="font-display text-sm font-semibold leading-snug text-[var(--text-primary)] transition-colors group-hover:text-role">
-                      {adjacent.next.title}
-                    </span>
+                    <span className="cbj-slip__title">{adjacent.next.title}</span>
                   </Link>
                 )}
               </nav>
             )}
           </div>
         </div>
+
+        {related.length > 0 && (
+          <section className="cb-paper cbj-section cbj-related" aria-labelledby="blog-related">
+            <div className="cb-wrap">
+              <h2 id="blog-related" className="cb-display cbj-sechead">
+                {tb("related")}
+              </h2>
+              <ArticleRegister articles={related} />
+            </div>
+          </section>
+        )}
+
+        <BlogBackCover
+          title={tb("cta.title")}
+          body={tb("cta.body")}
+          finePrint={tb("cta.finePrint")}
+          primaryLabel={t("common.ctaVendor")}
+          primaryRole="vendor"
+          secondary={{ href: BLOG_ROOT, label: tb("backToBlog") }}
+        />
       </div>
-
-      {related.length > 0 && (
-        <Section title={tb("related")} tone="subtle">
-          <ArticleGrid articles={related} />
-        </Section>
-      )}
-
-      <CtaBand
-        title={tb("cta.title")}
-        body={tb("cta.body")}
-        finePrint={tb("cta.finePrint")}
-        primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
-        primaryRole="vendor"
-        secondary={{ href: BLOG_ROOT, label: tb("backToBlog") }}
-      />
     </>
   );
 }

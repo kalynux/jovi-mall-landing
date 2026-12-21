@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import BlogIllustration from "@/components/illustrations/BlogIllustration.generated";
-import { CtaBand, PageHeader, RelatedLinks, Section } from "@/components/marketing/parts";
 import ArticleCard from "@/components/blog/ArticleCard";
-import { ArticleGrid, CategoryChips, EmptyArticleList } from "@/components/blog/parts";
+import {
+  ArticleRegister,
+  BlogBackCover,
+  BlogCover,
+  CategoryTabs,
+  EmptyArticleList,
+  KeepReading,
+  RegisterPage,
+} from "@/components/blog/parts";
+import "@/components/blog/carbon-blog.css";
 import { blogJsonLd, breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { localeAlternates } from "@/lib/seo/alternates";
 import { isLocale, localePath, type Locale } from "@/i18n/routing";
@@ -97,58 +105,56 @@ export default async function BlogIndexPage({ params }: PageProps) {
         ]}
       />
 
-      <PageHeader
-        eyebrow={t("blog.eyebrow")}
-        title={t("blog.title")}
-        lead={t("blog.lead")}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-        illustration={<BlogIllustration />}
-      />
+      {/* The journal: the cloth cover with the newest entry laid on it as the
+          top sheet, the index tabs along its edge, then the register. */}
+      <div className="cb cbj">
+        <BlogCover
+          title={t("blog.title")}
+          lede={t("blog.lead")}
+          breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
+          aside={
+            featured ? <ArticleCard article={featured} variant="featured" headingLevel="h2" /> : undefined
+          }
+          tabs={
+            articles.length > 0 ? (
+              <CategoryTabs categories={categories} allLabel={t("blog.allArticles")} />
+            ) : undefined
+          }
+        />
 
-      <Section>
-        {articles.length === 0 ? (
-          <EmptyLocaleState locale={locale} />
-        ) : (
-          <>
-            <CategoryChips categories={categories} allLabel={t("blog.allArticles")} />
-
-            {featured && (
-              <div className="mt-8">
-                <ArticleCard article={featured} variant="featured" headingLevel="h2" />
-              </div>
-            )}
-
-            {rest.length > 0 && (
-              <div className="mt-12">
-                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+        {(articles.length === 0 || rest.length > 0) && (
+          <RegisterPage labelledBy={articles.length > 0 ? "blog-latest" : undefined}>
+            {articles.length === 0 ? (
+              <EmptyLocaleState locale={locale} />
+            ) : (
+              <>
+                <h2 id="blog-latest" className="cb-display cbj-sechead">
                   {t("blog.latest")}
                 </h2>
-                <div className="mt-5">
-                  <ArticleGrid articles={rest} />
-                </div>
-              </div>
+                <ArticleRegister articles={rest} />
+              </>
             )}
-          </>
+          </RegisterPage>
         )}
-      </Section>
 
-      <RelatedLinks
-        title={t("common.keepReading")}
-        links={[
-          { href: "/pricing", label: t("nav.pricing"), body: t("pricing.lead") },
-          { href: "/vendors", label: t("nav.vendors"), body: t("vendors.lead") },
-          { href: "/faq", label: t("nav.faq"), body: t("faq.lead") },
-        ]}
-      />
+        <KeepReading
+          title={t("common.keepReading")}
+          links={[
+            { href: "/pricing", label: t("nav.pricing"), body: t("pricing.lead") },
+            { href: "/vendors", label: t("nav.vendors"), body: t("vendors.lead") },
+            { href: "/faq", label: t("nav.faq"), body: t("faq.lead") },
+          ]}
+        />
 
-      <CtaBand
-        title={t("blog.cta.title")}
-        body={t("blog.cta.body")}
-        finePrint={t("blog.cta.finePrint")}
-        primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
-        primaryRole="vendor"
-        secondary={{ href: "/pricing", label: t("common.ctaPricing") }}
-      />
+        <BlogBackCover
+          title={t("blog.cta.title")}
+          body={t("blog.cta.body")}
+          finePrint={t("blog.cta.finePrint")}
+          primaryLabel={t("common.ctaVendor")}
+          primaryRole="vendor"
+          secondary={{ href: "/pricing", label: t("common.ctaPricing") }}
+        />
+      </div>
     </>
   );
 }
@@ -175,9 +181,10 @@ async function EmptyLocaleState({ locale }: { locale: Locale }) {
           locale={code}
           hrefLang={code}
           lang={code}
-          className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-primary-400 hover:text-[var(--text-primary)]"
+          className="cb-link"
         >
           {t("empty.readIn", { language: names.of(code) ?? code })}
+          <ArrowRight className="cb-arrow h-4 w-4" aria-hidden="true" />
         </Link>
       ))}
     </EmptyArticleList>

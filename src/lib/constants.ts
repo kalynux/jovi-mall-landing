@@ -126,78 +126,19 @@ export const BOT_COMMANDS = {
  * provider still snapped per gesture) sent "the next section" to whichever
  * section happened to be next in this array rather than next on screen.
  *
+ * Top-level sections only. The four party sheets keep their old ids
+ * (#customers, #vendors, #agencies, #agents) so existing links still land, but
+ * they sit inside `roles`, and listing a nested id would give two entries the
+ * same scroll position.
+ *
  * Keep in sync with components/LandingPage.tsx.
  */
 export const SECTION_IDS = [
     { id: "hero", label: "Home" },
-    { id: "customers", label: "Customers" },
-    { id: "how-it-works", label: "Platform" },
-    { id: "vendors", label: "Vendors" },
-    { id: "agencies", label: "Agencies" },
-    { id: "agents", label: "Agents" },
-    { id: "why-wi-mall", label: "Built For You" },
-    { id: "trust", label: "Trust" },
-    { id: "cta", label: "Get Started" },
-];
-
-/** Maps each section id to its role-accent utility class (see globals.css `.role-*`).
- *  Sections without a specific actor fall back to the global brand-green accent. */
-export const SECTION_ROLE_ACCENT: Record<string, string> = {
-    hero: "role-accent",
-    "how-it-works": "role-accent",
-    vendors: "role-vendor",
-    agencies: "role-agency",
-    agents: "role-agent",
-    customers: "role-customer",
-    "why-wi-mall": "role-accent",
-    trust: "role-accent",
-    cta: "role-customer",
-};
-
-// ─── Platform Flow Steps ─────────────────────────────────────────────────────
-export const FLOW_STEPS = [
-    {
-        step: 1,
-        icon: "MessageCircle",
-        title: "Customer chats on WhatsApp",
-        description: "No app download. No account creation. Just a chat.",
-        color: "wa",
-    },
-    {
-        step: 2,
-        icon: "Sparkles",
-        title: "AI recommends products",
-        description: "Our engine understands intent and suggests the perfect match.",
-        color: "primary",
-    },
-    {
-        step: 3,
-        icon: "ShoppingCart",
-        title: "Order is created",
-        description: "Customer confirms and pays — all within WhatsApp.",
-        color: "primary",
-    },
-    {
-        step: 4,
-        icon: "Building2",
-        title: "Agency assigns a delivery agent",
-        description: "Smart dispatch routes the order to the nearest agent.",
-        color: "primary",
-    },
-    {
-        step: 5,
-        icon: "Bike",
-        title: "Agent delivers",
-        description: "Real-time tracking. Confirmed delivery. Happy customer.",
-        color: "primary",
-    },
-    {
-        step: 6,
-        icon: "Banknote",
-        title: "Revenue flows to everyone",
-        description: "Vendor earns. Agency earns. Agent earns. Instantly.",
-        color: "wa",
-    },
+    { id: "how-it-works", label: "How it works" },
+    { id: "roles", label: "Four copies" },
+    { id: "why-wi-mall", label: "Built for you" },
+    { id: "cta", label: "Get started" },
 ];
 
 // ─── Actor Roles ─────────────────────────────────────────────────────────────
@@ -250,10 +191,6 @@ export const TRUST_STATS = [
     { value: "2M+", label: "Orders" },
     { value: "15+", label: "Cities" },
 ];
-
-// NOTE: the customer chat script used to live here as CHAT_MESSAGES. It moved
-// into the message catalogs (`customer.chat.*`) when WhatsAppChat was
-// localised — the thread is copy, and copy belongs with the other copy.
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 export const API_BASE_URL =

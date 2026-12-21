@@ -122,7 +122,7 @@ function OrderGroupRow({ group }: { group: OrderGroup }) {
       <AccountCard style={{ cursor: "pointer" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 9 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 800, fontSize: 14.5, color: "var(--text-strong)" }}>
+            <div className="cbs-figure" style={{ fontWeight: 800, fontSize: 16, color: "var(--text-strong)" }}>
               {formatMoney(group.totalAmount, group.currency)}
             </div>
             <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>

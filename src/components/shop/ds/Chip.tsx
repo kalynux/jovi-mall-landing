@@ -63,7 +63,7 @@ export function Chip({
         fontSize: size === "sm" ? 12 : 13,
         fontWeight: 700,
         padding: size === "sm" ? "5px 10px" : "7px 13px",
-        borderRadius: "var(--radius-pill)",
+        borderRadius: "var(--radius-chip)",
         border: `1.5px solid ${border}`,
         background: bg,
         color,

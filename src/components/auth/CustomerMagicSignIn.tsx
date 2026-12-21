@@ -223,7 +223,7 @@ export default function CustomerMagicSignIn({
         >
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {isSubmitting ? t("signingIn") : t("signIn")}
-          {!isSubmitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+          {!isSubmitting && <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />}
         </button>
 
         {/* Shown once they have actually left for the bot: at that point the

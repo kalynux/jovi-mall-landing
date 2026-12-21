@@ -81,15 +81,22 @@ export function NativeShell() {
    *
    * `Style.Dark` means light content for a dark background, which reads
    * backwards and is the plugin's naming, not ours.
+   *
+   * Light content also whenever the top of the screen is the emerald cloth of
+   * the Carbon Book, whatever the theme: the shop's app bar (`.cbs-bar`) and
+   * the auth frame (`.cb-auth`) both are, so in practice every screen of the
+   * app. Checked per route rather than assumed, so that a screen without one
+   * (the error screen) still gets dark icons on its light page.
    */
   useEffect(() => {
     if (!IS_NATIVE_BUILD) return;
 
+    const onCloth = document.querySelector(".cbs-bar, .cb-auth") !== null;
     void withNative(async () => {
       const { StatusBar, Style } = await import("@capacitor/status-bar");
-      await StatusBar.setStyle({ style: theme === "dark" ? Style.Dark : Style.Light });
+      await StatusBar.setStyle({ style: theme === "dark" || onCloth ? Style.Dark : Style.Light });
     });
-  }, [theme]);
+  }, [theme, pathname]);
 
   // ── Connectivity ───────────────────────────────────────────────────────────
   /**

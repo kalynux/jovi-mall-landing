@@ -3,9 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import FaqIllustration from "@/components/illustrations/FaqIllustration.generated";
 import FaqList from "@/components/marketing/FaqList";
-import { CtaBand, PageHeader, RelatedLinks, Section } from "@/components/marketing/parts";
+import { BackCover, CarbonPage, Chapter, Contents, Cover, SeeAlso } from "@/components/marketing/carbon";
 import { breadcrumbJsonLd, faqPageJsonLd } from "@/lib/seo/jsonld";
 import { localeAlternates } from "@/lib/seo/alternates";
 import { isLocale, localePath } from "@/i18n/routing";
@@ -35,6 +34,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/**
+ * The book's index of entries. The cover carries the index itself (each group
+ * and how many questions it holds); each group is then a chapter whose
+ * heading stays beside its entries while they are read.
+ */
 export default async function FaqPage({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -76,42 +80,43 @@ export default async function FaqPage({ params }: PageProps) {
         ]}
       />
 
-      <PageHeader
-        eyebrow={t("faq.eyebrow")}
-        title={t("faq.title")}
-        lead={t("faq.lead")}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-        illustration={<FaqIllustration />}
-      />
+      <CarbonPage>
+        <Cover
+          title={t("faq.title")}
+          lead={t("faq.lead")}
+          crumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} tone="cloth" />}
+          aside={
+            <Contents
+              label={t("common.contents")}
+              items={groups.map((group) => ({ id: group.key, label: group.title, count: group.items.length }))}
+            />
+          }
+        />
 
-      {groups.map((group, i) => (
-        <Section
-          key={group.key}
-          id={group.key}
-          title={group.title}
-          tone={i % 2 ? "subtle" : "plain"}
-        >
-          <FaqList items={group.items} />
-        </Section>
-      ))}
+        {groups.map((group) => (
+          <Chapter key={group.key} id={group.key} title={group.title} layout="split">
+            <FaqList items={group.items} variant="carbon" />
+          </Chapter>
+        ))}
 
-      <RelatedLinks
-        title={t("common.keepReading")}
-        links={[
-          { href: "/pricing", label: t("nav.pricing"), body: t("pricing.lead") },
-          { href: "/vendors", label: t("nav.vendors"), body: t("vendors.lead") },
-          { href: "/cameroon", label: t("nav.cameroon"), body: t("country.lead") },
-        ]}
-      />
+        <SeeAlso
+          title={t("common.keepReading")}
+          links={[
+            { href: "/pricing", label: t("nav.pricing"), body: t("pricing.lead") },
+            { href: "/vendors", label: t("nav.vendors"), body: t("vendors.lead") },
+            { href: "/cameroon", label: t("nav.cameroon"), body: t("country.lead") },
+          ]}
+        />
 
-      <CtaBand
-        title={t("faq.cta.title")}
-        body={t("faq.cta.body")}
-        finePrint={t("faq.cta.finePrint")}
-        primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
-        primaryRole="vendor"
-        secondary={{ href: "/pricing", label: t("common.ctaPricing") }}
-      />
+        <BackCover
+          title={t("faq.cta.title")}
+          body={t("faq.cta.body")}
+          finePrint={t("faq.cta.finePrint")}
+          primary={{ href: "/register?role=vendor", label: t("common.ctaVendor") }}
+          primaryRole="vendor"
+          secondary={{ href: "/pricing", label: t("common.ctaPricing") }}
+        />
+      </CarbonPage>
     </>
   );
 }

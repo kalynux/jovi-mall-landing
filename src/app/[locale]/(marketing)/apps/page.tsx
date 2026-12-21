@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import JsonLd from "@/components/seo/JsonLd";
 import Breadcrumbs from "@/components/marketing/Breadcrumbs";
-import { CardGrid, PageHeader, Section, StepList } from "@/components/marketing/parts";
+import { CarbonPage, Chapter, Cover, Ledger } from "@/components/marketing/carbon";
 import AppDownloadLinks from "@/components/apps/AppDownloadLinks";
 import { AgentReferralCodeFromUrl } from "@/components/apps/AgentReferralCode";
 import { APP_KEYS, APP_ROLE, APPS, androidVersionForSdk, formatAppSize } from "@/lib/apps/apps";
@@ -22,6 +22,9 @@ const PATH = "/apps";
  * A literal because Next reads segment config statically.
  */
 export const revalidate = 300;
+
+/** The shelf leans each app a little, the way four copies lie on a desk. */
+const LEAN: Record<string, string> = { shop: "-0.8deg", vendor: "0.7deg", agency: "0.5deg", agent: "-0.6deg" };
 
 type PageProps = { params: Promise<{ locale: string }> };
 
@@ -87,107 +90,108 @@ export default async function AppsPage({ params }: PageProps) {
         ]}
       />
 
-      <PageHeader
-        eyebrow={t("apps.eyebrow")}
-        title={t("apps.title")}
-        lead={t("apps.lead")}
-        breadcrumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} />}
-      />
-
-      <Section title={t("apps.listTitle")} lead={t("apps.listLead")}>
-        <CardGrid columns={2}>
-          {APP_KEYS.map((app) => {
-            const release = releases[app];
-            const android = release ? androidVersionForSdk(release.minSdk) : null;
-            const facts = release
-              ? [
-                  { label: t("apps.facts.version"), value: release.versionName },
-                  { label: t("apps.facts.size"), value: formatAppSize(release.sizeBytes, locale) },
-                  ...(android
-                    ? [{ label: t("apps.facts.requires"), value: tApps("requires", { version: android }) }]
-                    : []),
-                  ...(release.publishedAt
-                    ? [
-                        {
-                          label: t("apps.facts.updated"),
-                          value: format.dateTime(new Date(release.publishedAt), { dateStyle: "medium" }),
-                        },
-                      ]
-                    : []),
-                ]
-              : [];
-
-            return (
-              <article
-                key={app}
-                id={app}
-                className={`role-${APP_ROLE[app]} card flex scroll-mt-24 flex-col p-6 sm:p-7`}
-              >
-                <p className="tag self-start">{t(`apps.cards.${app}.for`)}</p>
-                <div className="mt-4 flex items-center gap-3.5">
-                  {/* Decorative: the name beside it already says which app. */}
-                  <Image
-                    src={APPS[app].icon}
-                    alt=""
-                    width={56}
-                    height={56}
-                    className="h-12 w-12 shrink-0 rounded-[14px] border border-[var(--border)] bg-white shadow-[var(--shadow-sm)] sm:h-14 sm:w-14 sm:rounded-2xl"
-                  />
-                  <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+      {/* A shelf of the four apps: the cover carries their icons, each a link
+          down to its copy, and the copies lie on the cloth in their party's
+          tint. Downloads keep the stores-first order (AppDownloadLinks). */}
+      <CarbonPage>
+        <Cover
+          title={t("apps.title")}
+          lead={t("apps.lead")}
+          crumbs={<Breadcrumbs trail={trail} label={t("common.breadcrumbLabel")} tone="cloth" />}
+          after={
+            <ul className="mk-appstrip cb-rise" style={{ ["--i" as string]: 2 }}>
+              {APP_KEYS.map((app) => (
+                <li key={app}>
+                  <a href={`#${app}`}>
+                    {/* Decorative: the name under it says which app. */}
+                    <Image src={APPS[app].icon} alt="" width={60} height={60} />
                     {APPS[app].name}
-                  </h3>
-                </div>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
-                  {t(`apps.cards.${app}.body`)}
-                </p>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          }
+        />
 
-                {facts.length > 0 ? (
-                  <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[var(--border)] pt-5 sm:grid-cols-4">
-                    {facts.map((fact) => (
-                      <div key={fact.label}>
-                        <dt className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-subtle)]">
-                          {fact.label}
-                        </dt>
-                        <dd className="mt-1 text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-                          {fact.value}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : (
-                  <p className="mt-5 border-t border-[var(--border)] pt-5 text-sm text-[var(--text-muted)]">
-                    {t("apps.facts.unavailable")}
-                  </p>
-                )}
+        <Chapter id="pick" tone="cloth" title={t("apps.listTitle")} lead={t("apps.listLead")} className="mk-shelf-chapter">
+          <div className="mk-shelf">
+            {APP_KEYS.map((app) => {
+              const release = releases[app];
+              const android = release ? androidVersionForSdk(release.minSdk) : null;
+              const facts = release
+                ? [
+                    { label: t("apps.facts.version"), value: release.versionName },
+                    { label: t("apps.facts.size"), value: formatAppSize(release.sizeBytes, locale) },
+                    ...(android
+                      ? [{ label: t("apps.facts.requires"), value: tApps("requires", { version: android }) }]
+                      : []),
+                    ...(release.publishedAt
+                      ? [
+                          {
+                            label: t("apps.facts.updated"),
+                            value: format.dateTime(new Date(release.publishedAt), { dateStyle: "medium" }),
+                          },
+                        ]
+                      : []),
+                  ]
+                : [];
 
-                <AppDownloadLinks app={app} release={release} variant="buttons" className="mt-6" />
+              return (
+                <article
+                  key={app}
+                  id={app}
+                  className={`cb-sheet cb-sheet--${APP_ROLE[app]} role-${APP_ROLE[app]} mk-app`}
+                  style={{ ["--rot" as string]: LEAN[app] }}
+                >
+                  <span className="cb-tab cb-print">
+                    <i className="cb-swatch" aria-hidden="true" />
+                    {t(`apps.cards.${app}.for`)}
+                  </span>
+                  <div className="mk-app__head">
+                    {/* Decorative: the name beside it already says which app. */}
+                    <Image src={APPS[app].icon} alt="" width={56} height={56} className="mk-app__icon" />
+                    <h3 className="cb-display mk-app__name">{APPS[app].name}</h3>
+                  </div>
+                  <p className="mk-app__body">{t(`apps.cards.${app}.body`)}</p>
 
-                {app === "agent" && (
-                  <Suspense fallback={null}>
-                    <AgentReferralCodeFromUrl />
-                  </Suspense>
-                )}
+                  {facts.length > 0 ? (
+                    <dl className="mk-app__facts">
+                      {facts.map((fact) => (
+                        <div key={fact.label}>
+                          <dt className="cb-print">{fact.label}</dt>
+                          <dd className="cb-num">{fact.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    <p className="mk-app__none">{t("apps.facts.unavailable")}</p>
+                  )}
 
-                {release?.sha256 && (
-                  <details className="mt-5 text-xs text-[var(--text-muted)]">
-                    <summary className="cursor-pointer select-none font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-                      {t("apps.facts.checksum")}
-                    </summary>
-                    <code dir="ltr" className="mt-2 block break-all font-mono text-[11px] text-[var(--text-secondary)]">
-                      {release.sha256}
-                    </code>
-                  </details>
-                )}
-              </article>
-            );
-          })}
-        </CardGrid>
-        <p className="mt-6 max-w-2xl text-sm text-[var(--text-muted)]">{tApps("storesNote")}</p>
-      </Section>
+                  <AppDownloadLinks app={app} release={release} variant="buttons" className="mt-6" />
 
-      <Section title={t("apps.install.title")} lead={t("apps.install.lead")} tone="subtle">
-        <StepList steps={installSteps} />
-      </Section>
+                  {app === "agent" && (
+                    <Suspense fallback={null}>
+                      <AgentReferralCodeFromUrl />
+                    </Suspense>
+                  )}
+
+                  {release?.sha256 && (
+                    <details className="mk-app__sum">
+                      <summary>{t("apps.facts.checksum")}</summary>
+                      <code dir="ltr">{release.sha256}</code>
+                    </details>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          <p className="mk-shelf__note">{tApps("storesNote")}</p>
+        </Chapter>
+
+        <Chapter id="install" title={t("apps.install.title")} lead={t("apps.install.lead")}>
+          <Ledger steps={installSteps} hang />
+        </Chapter>
+      </CarbonPage>
     </>
   );
 }

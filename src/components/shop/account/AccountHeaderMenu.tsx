@@ -53,6 +53,8 @@ export function AccountHeaderMenu() {
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((v) => !v)}
+        // It sits on the cloth app bar: take the bar's ink.
+        style={{ color: "inherit" }}
       />
 
       <MenuSheet

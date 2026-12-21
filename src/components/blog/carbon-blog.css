@@ -1,0 +1,991 @@
+/* ============================================================================
+   The Carbon Book: the blog, as the book's journal.
+
+   The home page's world (components/home/carbon-book.css: cloth, ruled paper,
+   party tints, ballpoint, stamps, the red margin rule) carried onto /blog, the
+   category hubs and the articles:
+
+   • the cover (cloth masthead) carries the headline, and on the index the
+     newest entry laid on it as the top sheet;
+   • the category filter is the register's thumb index: tabs cut from each
+     category's carbon tint, hanging from the cover's bottom edge, the active
+     one running straight into the page below it, printed on the same tint;
+   • every article is an entry: the date written in pen, a condensed printed
+     title, the excerpt, the category's swatch;
+   • an article reads on plain paper at a 68ch measure, in Plus Jakarta. The
+     world only shows where a block is a different kind of thing from prose
+     (a callout is a carbon slip, a CTA is a swatch of the cover, a divider a
+     perforation).
+
+   Everything is scoped under `.cb` and two classes deep, like carbon-book.css,
+   so it outranks single Tailwind utilities without !important. Class prefix
+   `cbj-` (carbon journal) keeps clear of the lead's `cb-` names.
+
+   ⚠ Never hand-write `-webkit-backdrop-filter` (Lightning CSS then drops the
+   standard property). Nothing here uses backdrop-filter at all.
+   ========================================================================== */
+
+/* ── Category → party ink ──────────────────────────────────────────────────
+   The blog's five categories already carry a role accent class (role-vendor,
+   role-agency, ...; see lib/blog/blog.categories.ts). Inside the book those
+   same classes also choose the carbon copy: its tint (`--sheet-bg`), its ink
+   (`--role-ink`) and its swatch (`--sw`). Payments, the platform's own
+   category, is the white original with the cover's green as its swatch. */
+/* Two forms each: on a descendant of the book, and on the book itself (an
+   article page carries its category on the `.cb` root). */
+.cb .role-vendor, .cb.role-vendor { --sheet-bg: var(--t-vendor); --role-ink: var(--i-vendor); --sw: var(--t-vendor); }
+.cb .role-agency, .cb.role-agency { --sheet-bg: var(--t-agency); --role-ink: var(--i-agency); --sw: var(--t-agency); }
+.cb .role-agent, .cb.role-agent { --sheet-bg: var(--t-agent); --role-ink: var(--i-agent); --sw: var(--t-agent); }
+.cb .role-customer, .cb.role-customer { --sheet-bg: var(--t-customer); --role-ink: var(--i-customer); --sw: var(--t-customer); }
+.cb .role-accent, .cb.role-accent { --sheet-bg: var(--t-customer); --role-ink: var(--i-platform); --sw: var(--cloth); }
+
+/* Browser surfaces in the book's own inks. */
+.cb.cbj ::selection { background: var(--canary); color: #1a1915; }
+.cb.cbj :focus-visible { outline-color: var(--ballpoint); }
+.cb.cbj .cb-cloth :focus-visible { outline-color: var(--canary); }
+
+/* The pen on the cloth: ballpoint blue would vanish into the green. A sheet
+   laid on the cloth is paper again, and takes the paper inks back. */
+.cb .cb-cloth .cb-pen { color: var(--canary); }
+.cb .cb-cloth .cb-sheet .cb-pen { color: var(--ballpoint); }
+
+/* ── Running head (breadcrumbs) ────────────────────────────────────────────
+   The shared Breadcrumbs component, set as a printed running head. The current
+   page is a title on the article cover, so it is cut to one line there. */
+.cb .cbj-crumbs ol {
+  font-family: var(--font-archivo), var(--font-display);
+  font-variation-settings: "wdth" 88;
+  font-stretch: 88%;
+  font-weight: 700;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(236, 249, 242, 0.78);
+  gap: 0.25rem 0.6rem;
+}
+.cb .cbj-crumbs li { gap: 0.6rem; min-width: 0; }
+.cb .cbj-crumbs a { color: inherit; text-decoration: none; padding-block: 0.5rem; }
+.cb .cbj-crumbs a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.cb .cbj-crumbs [aria-current="page"] {
+  display: block;
+  max-width: min(36ch, 60vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+}
+/* On a phone the article's own title is the next thing on screen, so its
+   crumb is kept for assistive tech only, and the separator before it goes. */
+@media (max-width: 639.98px) {
+  .cb .cbj-ahead .cbj-crumbs li:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cb .cbj-ahead .cbj-crumbs li:nth-last-child(2) > span[aria-hidden="true"] { display: none; }
+}
+:lang(ar) .cb .cbj-crumbs ol {
+  font-family: "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-variation-settings: normal;
+  font-stretch: normal;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.8125rem;
+}
+
+/* ── Printed category mark ─────────────────────────────────────────────── */
+.cb .cbj-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--role-ink, var(--ink-2));
+}
+.cb .cbj-cat .cb-swatch { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--role-ink, var(--ink)) 45%, transparent); }
+.cb .cb-cloth .cbj-cat { color: #fff; }
+.cb .cb-cloth .cb-sheet .cbj-cat { color: var(--role-ink, var(--ink-2)); }
+
+/* ── Section heads on paper ────────────────────────────────────────────── */
+.cb .cbj-sechead {
+  font-size: clamp(2.25rem, 5.6vw, 3.75rem);
+  color: var(--ink);
+}
+.cb .cbj-section { position: relative; padding-block: clamp(4rem, 9vw, 7rem); }
+
+/* ══ 1. The cover (masthead) ═══════════════════════════════════════════════ */
+
+.cb .cbj-mast { padding-bottom: clamp(3.5rem, 8vw, 5.5rem); }
+.cb .cbj-mast--tabs { padding-bottom: 0; }
+.cb .cbj-mast__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.75rem, 6vw, 4rem);
+  margin-top: clamp(1.5rem, 3.5vw, 2.5rem);
+}
+.cb .cbj-mast__title {
+  font-size: clamp(3rem, 12.5vw, 6rem);
+  line-height: 0.88;
+  color: #fff;
+  max-width: 14ch;
+}
+.cb .cbj-mast__lede { max-width: 36rem; margin-top: 1.5rem; }
+@media (min-width: 1024px) {
+  .cb .cbj-mast__grid--aside {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: clamp(3rem, 5vw, 5rem);
+    align-items: center;
+  }
+  .cb .cbj-mast__grid--aside .cbj-mast__title { font-size: clamp(4rem, 6.4vw, 6rem); }
+}
+:lang(ar) .cb .cbj-mast__title { line-height: 1.2; }
+
+/* The newest entry, laid on the cover as the top sheet: torn from a receipt
+   book (the perforation along its top edge is punched in the cloth's colour),
+   in its category's tint, slightly askew like the home page's receipt book. */
+.cb .cbj-feature {
+  display: block;
+  max-width: 34rem;
+  padding: clamp(0.75rem, 2vw, 1rem) clamp(0.75rem, 2vw, 1rem) clamp(1.25rem, 3vw, 1.6rem);
+  color: var(--ink);
+  text-decoration: none;
+  transform: rotate(var(--feature-rot, -0.8deg));
+  transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out);
+}
+[dir="rtl"] .cb .cbj-feature { --feature-rot: 0.8deg; }
+@media (min-width: 1024px) {
+  .cb .cbj-feature { margin-inline-start: auto; --feature-rot: 1.6deg; }
+  [dir="rtl"] .cb .cbj-feature { --feature-rot: -1.6deg; }
+}
+@media (hover: hover) {
+  .cb .cbj-feature:hover { transform: rotate(0deg) translateY(-4px); }
+}
+.cb .cbj-feature::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -3px;
+  height: 7px;
+  background: radial-gradient(circle, var(--cloth) 2.3px, transparent 2.8px) 0 0 / 11px 7px repeat-x;
+}
+.cb .cbj-feature:focus-visible { outline: 3px solid var(--canary); outline-offset: 4px; }
+.cb .cbj-feature__cover { aspect-ratio: 1200 / 630; border-radius: 2px; }
+.cb .cbj-feature__body { padding: clamp(1rem, 2.4vw, 1.4rem) clamp(0.35rem, 1.4vw, 0.75rem) 0; }
+.cb .cbj-feature__title {
+  margin-top: 0.75rem;
+  font-size: clamp(1.85rem, 6.4vw, 2.6rem);
+  line-height: 0.96;
+  color: var(--ink);
+}
+.cb .cbj-feature__excerpt {
+  margin-top: 0.75rem;
+  color: var(--ink-2);
+  font-size: 0.975rem;
+  line-height: 1.6;
+}
+.cb .cbj-feature__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid color-mix(in srgb, var(--role-ink, var(--ink)) 30%, transparent);
+}
+.cb .cbj-feature__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--role-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  text-decoration-color: color-mix(in srgb, var(--role-ink) 45%, transparent);
+}
+.cb .cbj-feature .cb-arrow { transition: transform var(--dur-base) var(--ease-out); }
+.cb .cbj-feature:hover .cb-arrow { transform: translateX(3px); }
+[dir="rtl"] .cb .cbj-feature:hover .cb-arrow { transform: scaleX(-1) translateX(3px); }
+
+/* Cover wells: a real image or the generated page (CoverArt). */
+.cb .cbj-coverwell { position: relative; overflow: hidden; background: var(--paper-edge); }
+.cb .cbj-coverwell > img,
+.cb .cbj-coverwell > svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* ── The thumb index ───────────────────────────────────────────────────── */
+.cb .cbj-tabs {
+  margin-top: clamp(3rem, 7vw, 4.5rem);
+  /* Runs off the end edge on a phone, so a cut-off tab says "more". */
+  margin-inline-end: calc(-1 * var(--margin-x));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.cb .cbj-tabs::-webkit-scrollbar { display: none; }
+.cb .cbj-tabs ul {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.375rem;
+  width: max-content;
+  padding-inline-end: var(--margin-x);
+  padding-top: 0.75rem;
+}
+.cb .cbj-tabs li { display: flex; }
+.cb .cbj-tab--all { --sheet-bg: var(--paper); --role-ink: var(--ink); }
+.cb .cbj-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.95rem 0.5rem;
+  border-radius: 3px 3px 0 0;
+  background: var(--sheet-bg, var(--paper));
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: inset 0 -6px 8px -8px rgba(0, 0, 0, 0.35);
+  transition: min-height 0.25s var(--ease-out), padding 0.25s var(--ease-out);
+}
+.cb .cbj-tab:hover { min-height: 3.1rem; }
+.cb .cbj-tab[aria-current="page"] {
+  min-height: 3.4rem;
+  padding-inline: 1.15rem;
+  box-shadow: none;
+}
+.cb .cbj-tab:focus-visible { outline: 3px solid var(--canary); outline-offset: 2px; }
+.cb .cbj-tab__n { font-size: 0.75rem; font-weight: 500; color: var(--role-ink); }
+.cb .cbj-tab--all .cbj-tab__n { color: var(--ink-3); }
+
+/* ── The register (the page under the tabs) ────────────────────────────── */
+.cb .cbj-register {
+  position: relative;
+  background-color: var(--sheet-bg, var(--paper));
+  padding-block: clamp(2.75rem, 6vw, 4.5rem) clamp(4rem, 9vw, 7rem);
+}
+/* Paper follows paper: the next section need not open with a full gap. */
+.cb .cbj-register:not([class*="role-"]) + .cbj-section { padding-top: 0; }
+.cb .cbj-register .cbj-sechead + .cbj-list { margin-top: clamp(1.5rem, 3vw, 2.25rem); }
+
+.cb .cbj-list { border-top: 2px solid var(--ink); }
+.cb .cbj-list > li { border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); }
+
+/* One entry. Phone: date, title, excerpt, mark; the cover joins from sm. */
+.cb .cbj-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "date" "body";
+  row-gap: 0.4rem;
+  column-gap: 1.5rem;
+  padding-block: clamp(1.35rem, 3vw, 2rem);
+}
+.cb .cbj-entry__date { grid-area: date; }
+.cb .cbj-entry__date .cb-pen { font-size: 1.125rem; }
+.cb .cbj-entry__body { grid-area: body; min-width: 0; }
+.cb .cbj-entry__title {
+  font-size: clamp(1.65rem, 5.4vw, 2.4rem);
+  line-height: 0.98;
+  color: var(--ink);
+  max-width: 30ch;
+}
+.cb .cbj-entry__link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color var(--dur-fast) var(--ease-out);
+}
+/* The title's link covers the whole entry. */
+.cb .cbj-entry__link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.cb .cbj-entry:hover .cbj-entry__link { text-decoration-color: var(--ballpoint); }
+.cb .cbj-entry__link:focus-visible { outline: none; }
+.cb .cbj-entry:has(.cbj-entry__link:focus-visible) {
+  outline: 2px solid var(--ballpoint);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+.cb .cbj-entry__excerpt {
+  margin-top: 0.7rem;
+  max-width: 62ch;
+  color: var(--ink-2);
+  font-size: 1rem;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cb .cbj-entry__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1rem;
+}
+.cb .cbj-entry__read { color: var(--ink-3); }
+.cb .cbj-entry__cover { display: none; grid-area: cover; }
+
+@media (min-width: 640px) {
+  .cb .cbj-entry {
+    grid-template-columns: minmax(0, 1fr) clamp(9rem, 26vw, 15rem);
+    grid-template-areas: "date date" "body cover";
+  }
+  .cb .cbj-entry__cover {
+    display: block;
+    align-self: start;
+    margin-top: 0.35rem;
+    aspect-ratio: 1200 / 630;
+    border-radius: 3px;
+    box-shadow: 0 1px 1px rgba(26, 25, 21, 0.08), 0 14px 26px -16px rgba(26, 25, 21, 0.55);
+    transform: rotate(var(--entry-rot, 1deg));
+    transition: transform 0.45s var(--ease-out);
+  }
+  .cb .cbj-list > li:nth-child(even) .cbj-entry__cover { --entry-rot: -1deg; }
+  .cb .cbj-entry:hover .cbj-entry__cover { transform: rotate(0deg) translateY(-3px); }
+}
+@media (min-width: 1024px) {
+  .cb .cbj-entry {
+    grid-template-columns: 9.5rem minmax(0, 1fr) 15rem;
+    grid-template-areas: "date body cover";
+    column-gap: clamp(2rem, 3.5vw, 3.5rem);
+    align-items: start;
+  }
+  .cb .cbj-entry__date { padding-top: 0.2rem; }
+}
+
+/* The blank page a locale with no articles gets. */
+.cb .cbj-blank {
+  max-width: 44rem;
+  padding: clamp(1.75rem, 5vw, 3rem) clamp(1.25rem, 4vw, 2.75rem) clamp(2rem, 5vw, 3rem);
+  padding-inline-start: clamp(2.5rem, 7vw, 4.25rem);
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px);
+  background-position: 0 10px;
+  transform: rotate(-0.6deg);
+}
+[dir="rtl"] .cb .cbj-blank { transform: rotate(0.6deg); }
+/* The sheet's own margin, a fainter echo of the page's. */
+.cb .cbj-blank::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: clamp(1.4rem, 4.4vw, 2.6rem);
+  width: 1px;
+  background: color-mix(in srgb, var(--margin) 55%, transparent);
+}
+.cb .cbj-blank__title { font-size: clamp(2.25rem, 7vw, 3.5rem); color: var(--ink); }
+.cb .cbj-blank__body { margin-top: 1rem; max-width: 34rem; color: var(--ink-2); line-height: 1.7; }
+.cb .cbj-blank__links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; margin-top: 1.25rem; }
+
+/* ── Keep reading ──────────────────────────────────────────────────────── */
+.cb .cbj-keep { margin-top: clamp(1.5rem, 3vw, 2.25rem); border-top: 2px solid var(--ink); }
+.cb .cbj-keep > li { border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); }
+.cb .cbj-keep__link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label arrow" "body arrow";
+  column-gap: 1.25rem;
+  row-gap: 0.35rem;
+  align-items: center;
+  padding-block: 1.25rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.cb .cbj-keep__label {
+  grid-area: label;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color var(--dur-fast) var(--ease-out);
+}
+.cb .cbj-keep__link:hover .cbj-keep__label { text-decoration-color: var(--ballpoint); }
+.cb .cbj-keep__body { grid-area: body; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.55; max-width: 62ch; }
+.cb .cbj-keep__arrow { grid-area: arrow; width: 1.25rem; height: 1.25rem; color: var(--ballpoint); transition: transform var(--dur-base) var(--ease-out); }
+.cb .cbj-keep__link:hover .cbj-keep__arrow { transform: translateX(3px); }
+[dir="rtl"] .cb .cbj-keep__link:hover .cbj-keep__arrow { transform: scaleX(-1) translateX(3px); }
+.cb .cbj-keep__link:focus-visible { outline: 2px solid var(--ballpoint); outline-offset: 2px; border-radius: 2px; }
+@media (min-width: 1024px) {
+  .cb .cbj-keep__link {
+    grid-template-columns: 16rem minmax(0, 1fr) auto;
+    grid-template-areas: "label body arrow";
+    column-gap: 3rem;
+  }
+}
+
+/* ══ 2. The back cover ═══════════════════════════════════════════════════ */
+
+.cb .cbj-back { padding-block: clamp(4.5rem, 10vw, 7.5rem); overflow: hidden; }
+.cb .cbj-back__title { font-size: clamp(2.75rem, 8.4vw, 5.5rem); max-width: 15ch; color: #fff; }
+.cb .cbj-back__body {
+  margin-top: 1.4rem;
+  max-width: 34rem;
+  color: rgba(236, 249, 242, 0.9);
+  font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+  line-height: 1.6;
+}
+.cb .cbj-back__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2.25rem;
+  margin-top: 2.25rem;
+}
+.cb .cbj-back__fine { margin-top: 1.5rem; color: rgba(236, 249, 242, 0.75); font-size: 0.875rem; }
+/* The role button renders the ink variant; on the cloth it is a paper sheet. */
+.cb .cbj-back .cb-btn--ink,
+html.dark .cb .cbj-back .cb-btn--ink {
+  background: #ffffff;
+  color: #05523a;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.14), 0 14px 26px -14px rgba(0, 0, 0, 0.65);
+}
+.cb .cbj-back .cb-btn--ink:hover,
+html.dark .cb .cbj-back .cb-btn--ink:hover {
+  background: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12), 0 22px 34px -16px rgba(0, 0, 0, 0.7);
+}
+.cb .cbj-back .cb-link { color: #fff; text-decoration-color: rgba(251, 231, 161, 0.7); }
+.cb .cbj-back .cb-link:hover { text-decoration-color: var(--canary); }
+.cb .cbj-back .cb-link:focus-visible { outline-color: var(--canary); }
+@media (max-width: 639.98px) {
+  .cb .cbj-back__actions > :first-child { width: 100%; }
+}
+
+/* ══ 3. The article ══════════════════════════════════════════════════════ */
+
+/* How far the cover image reaches up into the cloth. */
+.cb.cbj-article { --pull: clamp(3.25rem, 12vw, 10rem); }
+
+.cb .cbj-ahead { padding-bottom: calc(var(--pull) + clamp(2.5rem, 5vw, 3.75rem)); }
+.cb .cbj-cattab {
+  display: inline-flex;
+  margin-top: clamp(1.75rem, 4vw, 2.5rem);
+  min-height: 2.25rem;
+  align-items: center;
+  padding: 0.35rem 0.75rem 0.3rem;
+  border-radius: 3px;
+  background: var(--sheet-bg);
+  text-decoration: none;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.cb .cbj-cattab .cbj-cat { color: var(--role-ink); }
+.cb .cbj-cattab:hover { transform: translateY(-2px); }
+.cb .cbj-cattab:focus-visible { outline: 3px solid var(--canary); outline-offset: 3px; }
+.cb .cbj-ahead__title {
+  margin-top: 1.25rem;
+  font-size: clamp(2.6rem, 9.6vw, 5.5rem);
+  line-height: 0.92;
+  color: #fff;
+  max-width: 20ch;
+}
+:lang(ar) .cb .cbj-ahead__title { line-height: 1.25; }
+.cb .cbj-ahead__lede {
+  margin-top: 1.4rem;
+  max-width: 40rem;
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  line-height: 1.6;
+  color: rgba(236, 249, 242, 0.9);
+}
+.cb .cbj-ahead__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  max-width: 62rem;
+}
+.cb .cbj-ahead__who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem 1.75rem; }
+@media (min-width: 768px) {
+  .cb .cbj-ahead__meta { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+
+/* Byline and meta line. */
+.cb .cbj-byline { display: flex; align-items: center; gap: 0.75rem; }
+.cb .cbj-byline__name { font-family: var(--font-display); font-weight: 700; font-size: 0.9375rem; line-height: 1.3; color: var(--ink); }
+.cb .cbj-byline__title { font-size: 0.8125rem; line-height: 1.35; color: var(--ink-3); }
+.cb .cb-cloth .cbj-byline__name { color: #fff; }
+.cb .cb-cloth .cbj-byline__title { color: rgba(236, 249, 242, 0.78); }
+
+.cb .cbj-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
+.cb .cbj-meta__date { font-size: 1.0625rem; }
+.cb .cbj-meta__read { color: var(--ink-3); }
+.cb .cb-cloth .cbj-meta__read { color: rgba(236, 249, 242, 0.78); }
+.cb .cb-cloth .cb-sheet .cbj-meta__read { color: var(--ink-3); }
+
+.cb .cbj-avatar { flex: none; border-radius: 999px; object-fit: cover; background: #fff; box-shadow: 0 0 0 1px var(--paper-edge); }
+.cb .cbj-avatar--sm { width: 2.5rem; height: 2.5rem; }
+.cb .cbj-avatar--lg { width: 3.25rem; height: 3.25rem; }
+.cb .cbj-avatar--initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sheet-bg, var(--t-vendor));
+  color: var(--role-ink, var(--i-vendor));
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.8125rem;
+}
+/* A photo that fails to load shows the initials instead of the browser's
+   broken-image glyph: an <img> only renders ::after when it is broken. */
+.cb .cbj-avatar--img { position: relative; }
+.cb .cbj-avatar--img::after {
+  content: attr(data-initials);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  background: var(--t-vendor);
+  color: var(--i-vendor);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.8125rem;
+}
+.cb .cb-cloth .cbj-avatar { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85); }
+
+/* Share keys: squared paper on the page, outlined on the cloth. */
+.cb .cbj-share { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.cb .cbj-share__label { margin-inline-end: 0.35rem; color: var(--ink-3); }
+.cb .cbj-share__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding-inline: 0.7rem;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.cb .cbj-share__btn:hover { transform: translateY(-2px); border-color: var(--ink); color: var(--ink); }
+.cb .cbj-share__btn:focus-visible { outline: 2px solid var(--ballpoint); outline-offset: 2px; }
+.cb .cb-cloth .cbj-share__label { color: rgba(236, 249, 242, 0.78); }
+.cb .cb-cloth .cbj-share__btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #fff;
+}
+.cb .cb-cloth .cbj-share__btn:hover { background: #fff; border-color: #fff; color: #05523a; }
+.cb .cb-cloth .cbj-share__btn:focus-visible { outline-color: var(--canary); }
+
+/* The cover image, pasted in across the cloth's edge: a print with a paper
+   border, set over the bottom of the cover and the top of the page. */
+.cb .cbj-plate { position: relative; z-index: 4; margin-top: calc(-1 * var(--pull)); }
+.cb .cbj-plate__frame {
+  max-width: 62rem;
+  padding: clamp(0.4rem, 1.1vw, 0.75rem);
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: var(--sheet-shadow);
+}
+html.dark .cb .cbj-plate__frame { background: #2a2922; }
+.cb .cbj-plate__frame > img,
+.cb .cbj-plate__frame > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+  border-radius: 1px;
+}
+@media (min-width: 1024px) {
+  .cb .cbj-plate__frame { transform: rotate(-0.5deg); }
+  [dir="rtl"] .cb .cbj-plate__frame { transform: rotate(0.5deg); }
+}
+
+/* Body and contents. */
+.cb .cbj-read {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  padding-top: clamp(2.5rem, 6vw, 4.5rem);
+  padding-bottom: clamp(4rem, 8vw, 6rem);
+}
+.cb .cbj-read__main { min-width: 0; }
+@media (min-width: 1024px) {
+  .cb .cbj-read {
+    grid-template-columns: minmax(0, 46rem) 15rem;
+    column-gap: clamp(3rem, 6vw, 7rem);
+  }
+  .cb .cbj-read__rail { order: 2; }
+  .cb .cbj-read__main { order: 1; }
+}
+
+/* ── The contents ──────────────────────────────────────────────────────── */
+.cb .cbj-toc__list { counter-reset: none; }
+.cb .cbj-toc__list > li + li { border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.cb .cbj-toc__link {
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.6rem;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.cb .cbj-toc__link:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--ballpoint); text-underline-offset: 4px; }
+.cb .cbj-toc__link:focus-visible { outline: 2px solid var(--ballpoint); outline-offset: 2px; border-radius: 2px; }
+.cb .cbj-toc__n { flex: none; min-width: 1.1rem; font-size: 1.125rem; line-height: 1.2; }
+
+.cb .cbj-toc--fold {
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.cb .cbj-toc__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink);
+}
+.cb .cbj-toc__summary::-webkit-details-marker { display: none; }
+.cb .cbj-toc__summary:focus-visible { outline: 2px solid var(--ballpoint); outline-offset: 2px; }
+.cb .cbj-toc__mark { width: 1rem; height: 1rem; color: var(--ballpoint); transition: transform 0.25s var(--ease-out); }
+.cb .cbj-toc--fold[open] .cbj-toc__mark { transform: rotate(45deg); }
+.cb .cbj-toc__fold { padding-bottom: 0.75rem; }
+
+.cb .cbj-toc--rail { display: none; }
+@media (min-width: 1024px) {
+  .cb .cbj-toc--fold { display: none; }
+  .cb .cbj-toc--rail {
+    display: block;
+    position: sticky;
+    top: 6.5rem;
+    max-height: calc(100svh - 8.5rem);
+    overflow-y: auto;
+    padding-top: 0.75rem;
+    border-top: 2px solid var(--ink);
+  }
+  .cb .cbj-toc__label { color: var(--ink-3); margin-bottom: 0.5rem; }
+}
+
+/* ── The text ──────────────────────────────────────────────────────────── */
+.cb .cbj-body {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--ink-2);
+  padding-bottom: 0.5rem;
+}
+@media (min-width: 768px) { .cb .cbj-body { font-size: 1.125rem; } }
+.cb .cbj-body > :first-child { margin-top: 0; }
+
+.cb .cbj-p { margin-top: 1.15em; max-width: 68ch; }
+.cb .cbj-strong { font-weight: 700; color: var(--ink); }
+.cb .cbj-a {
+  color: var(--ballpoint);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--ballpoint) 40%, transparent);
+  transition: text-decoration-color var(--dur-fast) var(--ease-out);
+}
+.cb .cbj-a:hover { text-decoration-color: var(--ballpoint); }
+.cb .cbj-a:focus-visible { outline: 2px solid var(--ballpoint); outline-offset: 2px; border-radius: 2px; }
+.cb .cbj-code {
+  padding: 0.1em 0.35em;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  color: var(--ink);
+}
+
+/* The opening paragraph's first letter, set in the cover's condensed face. */
+.cb .cbj-body > .cbj-p:first-child::first-letter {
+  float: left;
+  margin: 0.06em 0.1em 0 0;
+  font-family: var(--font-archivo), var(--font-display);
+  font-variation-settings: "wdth" 68;
+  font-stretch: 68%;
+  font-weight: 820;
+  font-size: 3.55em;
+  line-height: 0.82;
+  color: var(--role-ink, var(--cloth));
+}
+[dir="rtl"] .cb .cbj-body > .cbj-p:first-child::first-letter { float: right; margin: 0.06em 0 0 0.1em; }
+:lang(ar) .cb .cbj-body > .cbj-p:first-child::first-letter {
+  float: none;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+
+/* Headings: chapter heads in the printed face, over a rule; sub-heads in
+   the body family, heavier. More room above than below. */
+.cb .cbj-h2 {
+  margin-top: clamp(2.75rem, 6vw, 3.75rem);
+  padding-top: 1.1rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  font-size: clamp(1.9rem, 4.6vw, 2.65rem);
+  line-height: 0.98;
+  color: var(--ink);
+  scroll-margin-top: 6rem;
+}
+.cb .cbj-h3 {
+  margin-top: 2.25rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.1875rem, 2vw, 1.375rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  max-width: 60ch;
+  scroll-margin-top: 6rem;
+}
+.cb .cbj-h2 + .cbj-p,
+.cb .cbj-h3 + .cbj-p { margin-top: 0.8em; }
+@media (min-width: 1024px) {
+  .cb .cbj-h2,
+  .cb .cbj-h3 { scroll-margin-top: 7rem; }
+}
+:lang(ar) .cb .cbj-h2 { line-height: 1.35; }
+
+/* Lists: a ballpoint dash, or the number in pen. */
+.cb .cbj-list-prose { margin-top: 1.15em; max-width: 68ch; padding-inline-start: 2rem; list-style: none; }
+.cb .cbj-list-prose > li { position: relative; }
+.cb .cbj-list-prose > li + li { margin-top: 0.6em; }
+.cb .cbj-ul > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1.45rem;
+  top: 0.82em;
+  width: 0.75rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ballpoint);
+  transform: rotate(-8deg);
+}
+.cb .cbj-ol { counter-reset: cbj-item; }
+.cb .cbj-ol > li { counter-increment: cbj-item; }
+.cb .cbj-ol > li::before {
+  content: counter(cbj-item);
+  position: absolute;
+  inset-inline-start: -2rem;
+  top: 0.02em;
+  width: 1.4rem;
+  text-align: end;
+  font-family: var(--font-pen), "Segoe Print", cursive;
+  font-size: 1.2em;
+  line-height: 1.5;
+  color: var(--ballpoint);
+}
+:lang(ar) .cb .cbj-ol > li::before { font-family: inherit; font-weight: 700; font-size: 1em; line-height: inherit; }
+
+/* Pull quote: between two rules, in the printed face. */
+.cb .cbj-quote {
+  margin-top: 2.5rem;
+  max-width: 68ch;
+  padding-block: 1.4rem 1.5rem;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.cb .cbj-quote blockquote {
+  font-family: var(--font-archivo), var(--font-display);
+  font-variation-settings: "wdth" 76;
+  font-stretch: 76%;
+  font-weight: 700;
+  font-size: clamp(1.5rem, 3.4vw, 2rem);
+  line-height: 1.15;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.cb .cbj-quote figcaption { margin-top: 0.9rem; color: var(--ink-3); }
+:lang(ar) .cb .cbj-quote blockquote {
+  font-family: "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-variation-settings: normal;
+  font-stretch: normal;
+  line-height: 1.6;
+}
+
+/* Callouts: a carbon slip in the tint that matches its tone. */
+.cb .cbj-callout {
+  display: flex;
+  gap: 0.85rem;
+  margin-top: 2rem;
+  max-width: 68ch;
+  padding: 1.1rem 1.25rem 1.2rem;
+  border-radius: 3px;
+  background: var(--slip-bg);
+  color: var(--ink);
+  box-shadow: 0 1px 1px rgba(26, 25, 21, 0.06), 0 12px 24px -18px rgba(26, 25, 21, 0.55);
+}
+.cb .cbj-callout--note { --slip-bg: var(--paper); --slip-ink: var(--ink-2); box-shadow: inset 0 0 0 1px var(--paper-edge); }
+.cb .cbj-callout--tip { --slip-bg: var(--t-vendor); --slip-ink: var(--i-vendor); }
+.cb .cbj-callout--warning { --slip-bg: var(--t-agent); --slip-ink: var(--i-agent); }
+.cb .cbj-callout__icon { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.2rem; color: var(--slip-ink); }
+.cb .cbj-callout__title { color: var(--slip-ink); margin-top: 0.3rem; }
+.cb .cbj-callout__text { font-size: 0.98rem; line-height: 1.65; color: var(--ink-2); }
+.cb .cbj-callout__title + .cbj-callout__text { margin-top: 0.4rem; }
+html.dark .cb .cbj-callout--note { --slip-bg: var(--t-customer); }
+
+/* Figures: the print with a hairline paper edge; caption as a footnote. */
+.cb .cbj-figure { margin-top: 2.25rem; }
+.cb .cbj-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--paper-edge);
+}
+.cb .cbj-figure figcaption {
+  margin-top: 0.7rem;
+  max-width: 68ch;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+
+/* Mid-article call to action: a swatch of the cover, so it reads as the
+   advert at a glance. */
+.cb .cbj-cta {
+  margin-top: 2.5rem;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  border-radius: 3px;
+  box-shadow: var(--sheet-shadow);
+}
+.cb .cbj-cta__title { font-size: clamp(1.75rem, 4.4vw, 2.4rem); line-height: 0.98; color: #fff; max-width: 22ch; }
+.cb .cbj-cta__body { margin-top: 0.75rem; max-width: 40rem; color: rgba(236, 249, 242, 0.9); font-size: 1rem; line-height: 1.6; }
+.cb .cbj-cta__btn { margin-top: 1.4rem; min-height: 3rem; padding-block: 0.7rem; font-size: 1rem; text-align: start; }
+.cb .cbj-cta .cb-btn--paper:hover .cb-arrow { transform: translateX(3px); }
+[dir="rtl"] .cb .cbj-cta .cb-btn--paper:hover .cb-arrow { transform: scaleX(-1) translateX(3px); }
+
+/* FAQ: the shared accordion, ruled in ink like the rest of the book. */
+.cb .cbj-faq { margin-top: 2.5rem; }
+.cb .cbj-faq > div { max-width: 68ch; border-top: 2px solid var(--ink); border-bottom-color: color-mix(in srgb, var(--ink) 22%, transparent); }
+.cb .cbj-faq details { border-color: color-mix(in srgb, var(--ink) 18%, transparent); }
+.cb .cbj-faq summary { color: var(--ink); }
+.cb .cbj-faq summary:hover,
+.cb .cbj-faq details[open] > summary { color: var(--ballpoint); }
+.cb .cbj-faq summary > span:last-child { border-radius: 3px; }
+.cb .cbj-faq details > p { font-size: 1rem; line-height: 1.7; color: var(--ink-2); }
+
+/* Divider: a perforation. */
+.cb .cbj-hr {
+  margin-top: 2.75rem;
+  max-width: 68ch;
+  height: 7px;
+  border: 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ink) 38%, transparent) 1.7px, transparent 2.2px) 0 50% / 12px 7px repeat-x;
+}
+
+/* ── After the text ────────────────────────────────────────────────────── */
+.cb .cbj-foot {
+  display: grid;
+  gap: 2.25rem;
+  margin-top: 3.5rem;
+  padding-top: 1.75rem;
+  border-top: 2px solid var(--ink);
+}
+.cb .cbj-author { max-width: 40rem; }
+.cb .cbj-author__label { color: var(--ink-3); }
+.cb .cbj-author__row { display: flex; align-items: center; gap: 1rem; margin-top: 0.9rem; }
+.cb .cbj-author__sig {
+  display: inline-block;
+  padding-inline-end: 2.5rem;
+  padding-bottom: 0.15rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+.cb .cbj-author__title { margin-top: 0.4rem; font-size: 0.875rem; color: var(--ink-3); }
+.cb .cbj-author__bio { margin-top: 1rem; color: var(--ink-2); font-size: 0.975rem; line-height: 1.65; max-width: 60ch; }
+
+/* Previous / next: two tear-off slips in their articles' tints. */
+.cb .cbj-pager { display: grid; gap: 1rem; margin-top: 3rem; }
+@media (min-width: 640px) { .cb .cbj-pager { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.cb .cbj-pager__gap { display: none; }
+@media (min-width: 640px) { .cb .cbj-pager__gap { display: block; } }
+.cb .cbj-slip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.15rem 1.25rem 1.3rem;
+  border-radius: 0 0 3px 3px;
+  background: var(--sheet-bg, var(--paper));
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 0 1px 1px rgba(26, 25, 21, 0.06), 0 14px 26px -18px rgba(26, 25, 21, 0.6);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+/* The tear line along the top. */
+.cb .cbj-slip::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--role-ink, var(--ink)) 55%, transparent) 0 6px, transparent 6px 10px);
+}
+.cb .cbj-slip:hover { transform: translateY(-3px); }
+.cb .cbj-slip:focus-visible { outline: 2px solid var(--ballpoint); outline-offset: 3px; }
+.cb .cbj-slip--next { align-items: flex-end; text-align: end; }
+.cb .cbj-slip__dir { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--role-ink, var(--ink-3)); }
+.cb .cbj-slip__title,
+.cb .cbj-slip > .cbj-slip__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+/* Related reading sits on ruled paper under the article. */
+.cb .cbj-related { border-top: 1px solid var(--paper-edge); }
+.cb .cbj-related .cbj-sechead + .cbj-list { margin-top: clamp(1.5rem, 3vw, 2.25rem); }
+
+/* ── Reading progress: ballpoint, the reader's pen moving down the page ── */
+.cb .cbj-progress__ink { background: var(--ballpoint); }
+
+/* ── Arabic ────────────────────────────────────────────────────────────── */
+:lang(ar) .cb .cbj-tab,
+:lang(ar) .cb .cbj-keep__label,
+:lang(ar) .cb .cbj-byline__name,
+:lang(ar) .cb .cbj-slip__title { letter-spacing: 0; }
+:lang(ar) .cb .cbj-entry__title,
+:lang(ar) .cb .cbj-feature__title,
+:lang(ar) .cb .cbj-sechead,
+:lang(ar) .cb .cbj-blank__title,
+:lang(ar) .cb .cbj-back__title,
+:lang(ar) .cb .cbj-cta__title { line-height: 1.3; }
+:lang(ar) .cb .cbj-author__sig { font-size: 1.25rem; }
+
+/* ── Reduced motion ────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .cb .cbj-feature,
+  .cb .cbj-entry__cover,
+  .cb .cbj-tab,
+  .cb .cbj-slip,
+  .cb .cbj-share__btn,
+  .cb .cbj-cattab,
+  .cb .cbj-keep__arrow { transition: none !important; }
+}

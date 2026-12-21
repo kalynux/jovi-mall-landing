@@ -1,4 +1,4 @@
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Archivo, JetBrains_Mono, Kalam, Plus_Jakarta_Sans } from "next/font/google";
 
 /**
  * Fonts are self-hosted at build time rather than fetched from fonts.gstatic.com
@@ -23,4 +23,32 @@ export const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-jetbrains",
+});
+
+/**
+ * The home page's printed voice: the condensed caps of a receipt book's headings
+ * and the headline set at billboard scale. Variable on weight AND width, so the
+ * condensed headline and the wider stamp captions come from one file. Used by
+ * components/home/carbon-book.css, and self-hosted here like the other two.
+ */
+export const archivo = Archivo({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  display: "swap",
+  variable: "--font-archivo",
+});
+
+/**
+ * Ballpoint entries on the home page's receipts. Decorative and never the only
+ * carrier of meaning (every pen entry is real text), so it is not preloaded: the
+ * first paint never waits on it, and the fallback is a cursive. Kalam rather than
+ * a CJK pen face: Google slices those into ~100 unicode-range files, which
+ * Turbopack cannot resolve and no visitor should download.
+ */
+export const pen = Kalam({
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-pen",
 });

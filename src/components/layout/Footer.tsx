@@ -1,11 +1,13 @@
 "use client";
 import { Link } from "@/i18n/navigation";
-import { Facebook, Instagram } from "lucide-react";
+import { Facebook, Instagram, Scissors } from "lucide-react";
 import WiMallMark from "@/components/brand/WiMallMark.generated";
 import { BRAND, SOCIAL_LINKS } from "@/lib/constants";
 import { useLocale, useTranslations } from "next-intl";
 import { legalUrl } from "@/lib/legal";
 import { useOptionalSectionNav } from "@/components/scroll/SectionNavProvider";
+import { keepWhole } from "@/components/marketing/keepWhole";
+import "@/components/marketing/carbon-marketing.css";
 
 /** Keyed by `SOCIAL_LINKS[].network`, so adding a profile without a glyph is a type error. */
 const SOCIAL_ICONS = { Instagram, Facebook } satisfies Record<(typeof SOCIAL_LINKS)[number]["network"], unknown>;
@@ -85,16 +87,20 @@ export default function Footer() {
     },
   ];
 
+  // The book's colophon (styles: .cb-foot in components/marketing/carbon-marketing.css):
+  // the stub you keep, torn along a perforation, with the imprint at its foot.
   return (
-    <footer className="bg-[var(--bg-subtle)] border-t border-[var(--border-medium)] pt-16 pb-8">
-      <div className="container-xl px-4 sm:px-6 lg:px-8">
-        {/* Brand block spans two, then one column per link group. */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10 pb-12 border-b border-[var(--border)]">
-          {/* Brand */}
-          <div className="lg:col-span-2">
-            <Link href="/" className="flex items-center gap-2 mb-4 group" aria-label={t("logoAriaLabel")}>
-              <WiMallMark className="w-8 h-8 group-hover:scale-110 transition-transform duration-200" />
-              <span className="font-display font-bold text-lg text-[var(--text-primary)]">{BRAND.name}</span>
+    <footer className="cb-foot">
+      <div className="cb-foot__tear" aria-hidden="true">
+        <Scissors className="cb-foot__scissors" />
+      </div>
+      <div className="cb-foot__wrap">
+        {/* Brand block first, then one column per link group. */}
+        <div className="cb-foot__grid">
+          <div className="cb-foot__brand">
+            <Link href="/" className="cb-foot__home" aria-label={t("logoAriaLabel")}>
+              <WiMallMark className="cb-foot__mark" />
+              <span className="cb-foot__name">{BRAND.name}</span>
             </Link>
             {/*
               The catalogue, not BRAND.description — this paragraph is read by a
@@ -102,13 +108,11 @@ export default function Footer() {
               BRAND.description stays where it is: it also feeds the PWA manifest
               and the JSON-LD, neither of which is per-locale here.
             */}
-            <p className="text-[var(--text-muted)] text-sm leading-relaxed max-w-xs">
-              {t("description")}
-            </p>
+            <p className="cb-foot__desc">{t("description")}</p>
             {/* These were three `href="#"` stubs (Twitter, LinkedIn, Instagram)
                 sharing one "Social link" label. Only profiles that exist are
                 listed now, each named for a screen reader. */}
-            <div className="flex gap-3 mt-6">
+            <div className="cb-foot__socials">
               {SOCIAL_LINKS.map(({ network, url }) => {
                 const Icon = SOCIAL_ICONS[network];
                 return (
@@ -117,40 +121,30 @@ export default function Footer() {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-8 h-8 rounded-lg border border-[var(--border-medium)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-primary-400/50 hover:bg-[var(--accent-light)] transition-all duration-200"
                     aria-label={t("socialAriaLabel", { network })}
                   >
-                    <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                   </a>
                 );
               })}
             </div>
           </div>
 
-          {/* Link groups */}
+          {/* Link groups. Every one stays a real anchor in the HTML: the header's
+              dropdown children are not, so these are what let the role pages
+              and the legal documents be crawled from every page. */}
           {footerLinks.map((group) => (
             <div key={group.label}>
-              <h3 className="font-display font-semibold text-xs text-[var(--text-muted)] mb-4 uppercase tracking-widest">
-                {group.label}
-              </h3>
-              <ul className="flex flex-col gap-2">
+              <h3 className="cb-foot__head">{group.label}</h3>
+              <ul className="cb-foot__links">
                 {group.links.map((link) => (
                   <li key={link.href + link.label}>
                     {link.href.startsWith("https://") ? (
-                      <a
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener"
-                        className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:text-primary-600 transition-colors duration-200"
-                      >
+                      <a href={link.href} target="_blank" rel="noopener">
                         {link.label}
                       </a>
                     ) : (
-                      <Link
-                        href={resolveHref(link.href)}
-                        onClick={(e) => handleLink(e, link.href)}
-                        className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:text-primary-600 transition-colors duration-200"
-                      >
+                      <Link href={resolveHref(link.href)} onClick={(e) => handleLink(e, link.href)}>
                         {link.label}
                       </Link>
                     )}
@@ -161,9 +155,11 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[var(--text-muted)] text-xs">
-          <p>© {new Date().getFullYear()} {BRAND.name}. {t("copyright")}</p>
-          <p>{t("builtFor")}</p>
+        <div className="cb-foot__imprint">
+          <p>
+            © {new Date().getFullYear()} {BRAND.name}. {t("copyright")}
+          </p>
+          <p className="cb-foot__built">{keepWhole(t("builtFor"))}</p>
         </div>
       </div>
     </footer>

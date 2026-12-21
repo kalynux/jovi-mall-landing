@@ -8,9 +8,13 @@
  * puts a third-party host in the critical path of the page's largest paint.
  *
  * This is an inline SVG: no request, no layout shift, no `remotePatterns` entry
- * in next.config, and it inherits `--role` from its category so a payments
- * article and a delivery article are visibly different without a second
- * palette existing anywhere.
+ * in next.config. It draws a page of the register the blog is written in — the
+ * category's carbon tint (`--sheet-bg`), its ruled lines and ink
+ * (`--role-ink`), the red margin, a few entries in ballpoint and the outline of
+ * the stamp the page earned — so a payments article and a delivery article are
+ * visibly different without a second palette existing anywhere. The tokens come
+ * from the `.cb` world (carbon-book.css + carbon-blog.css), with fallbacks for
+ * a cover rendered outside it.
  *
  * The geometry is deterministic in the article's id, so a given article always
  * gets the same cover — on the index, on the category page, and in the related
@@ -33,35 +37,50 @@ function hash(seed: string): number {
 
 /** A deterministic integer in [min, max] from the seed and a channel index. */
 function pick(seed: string, channel: number, min: number, max: number): number {
-  const value = hash(`${seed}:${channel}`);
+  // djb2 of strings that differ only in a trailing digit lands on neighbouring
+  // values, so the result is stirred (an xorshift-multiply finaliser) before
+  // it is reduced: otherwise every ballpoint entry came out the same length.
+  let value = hash(`${seed}:${channel}`) >>> 0;
+  value = Math.imul(value ^ (value >>> 16), 0x45d9f3b) >>> 0;
+  value = Math.imul(value ^ (value >>> 16), 0x45d9f3b) >>> 0;
+  value = (value ^ (value >>> 16)) >>> 0;
   return min + (value % (max - min + 1));
 }
+
+const SHEET = "var(--sheet-bg, #ffffff)";
+const INK = "var(--role-ink, #066844)";
+const PEN = "var(--ballpoint, #24358f)";
+const MARGIN = "var(--margin, #d8503e)";
 
 export default function CoverArt({
   seed,
   className,
-  /** Cards use the plain field; the article header adds the orbit rings. */
+  /** Cards draw the page alone; the article header adds the carbon copies beneath it. */
   variant = "card",
 }: {
   seed: string;
   className?: string;
   variant?: "card" | "hero";
 }) {
-  const cx = pick(seed, 1, 240, 340);
-  const cy = pick(seed, 2, 40, 110);
-  const rotation = pick(seed, 3, -28, 28);
-  const dotOffset = pick(seed, 4, 0, 11);
-  const ringGap = pick(seed, 5, 26, 40);
+  const rule = 22;
+  const top = 34;
+  const marginX = 46;
+  const stampRot = pick(seed, 1, -14, -4);
+  const stampX = pick(seed, 2, 250, 300);
+  const stampY = pick(seed, 3, 150, 180);
+  const stampW = pick(seed, 4, 86, 110);
 
-  // The dot field is the site's network motif at rest. Rows are offset by the
-  // seed so the lattice does not line up identically across a grid of cards.
-  const dots: { x: number; y: number; r: number }[] = [];
-  for (let row = 0; row < 7; row += 1) {
-    for (let col = 0; col < 12; col += 1) {
-      const x = 16 + col * 34 + ((row + dotOffset) % 2) * 17;
-      const y = 18 + row * 34;
-      dots.push({ x, y, r: (col + row + dotOffset) % 5 === 0 ? 2.6 : 1.4 });
-    }
+  // Ballpoint entries: a handful of ruled lines carry a stroke of "writing",
+  // each a different length, so the page reads as written-in rather than blank.
+  const entries: { y: number; x2: number; tail: number }[] = [];
+  for (let line = 0; line < 9; line += 1) {
+    if (pick(seed, 10 + line, 0, 9) < 3) continue;
+    const y = top + line * rule - 5;
+    const x2 = pick(seed, 30 + line, 150, 330);
+    // A short second word at the line's far end, only where the entry leaves room.
+    const tailX = pick(seed, 70 + line, 340, 372);
+    const tail = pick(seed, 50 + line, 0, 3) === 0 && x2 < tailX - 50 ? tailX : 0;
+    entries.push({ y, x2, tail });
   }
 
   return (
@@ -75,64 +94,47 @@ export default function CoverArt({
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <linearGradient id={`cover-bg-${seed}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="color-mix(in srgb, var(--role) 22%, var(--surface))" />
-          <stop offset="55%" stopColor="color-mix(in srgb, var(--role) 9%, var(--surface))" />
-          <stop offset="100%" stopColor="var(--surface)" />
-        </linearGradient>
-        <radialGradient id={`cover-glow-${seed}`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="color-mix(in srgb, var(--role) 42%, transparent)" />
-          <stop offset="100%" stopColor="transparent" />
-        </radialGradient>
-        <clipPath id={`cover-clip-${seed}`}>
-          <rect width="400" height="250" />
-        </clipPath>
-      </defs>
+      <rect width="400" height="250" fill={SHEET} />
 
-      <g clipPath={`url(#cover-clip-${seed})`}>
-        <rect width="400" height="250" fill={`url(#cover-bg-${seed})`} />
-
-        <g opacity="0.5">
-          {dots.map((dot) => (
-            <circle
-              key={`${dot.x}-${dot.y}`}
-              cx={dot.x}
-              cy={dot.y}
-              r={dot.r}
-              fill="var(--role)"
-              opacity={dot.r > 2 ? 0.55 : 0.25}
-            />
-          ))}
+      {/* The carbon copies under the top sheet, only on the article header,
+          where there is room for the stack to read. */}
+      {variant === "hero" && (
+        <g>
+          <rect x="0" y="232" width="400" height="18" fill="var(--t-agent, #fbebb5)" />
+          <rect x="0" y="238" width="400" height="12" fill="var(--t-agency, #dce7f7)" />
+          <rect x="0" y="244" width="400" height="6" fill="var(--t-vendor, #d9f2e3)" />
         </g>
+      )}
 
-        <circle cx={cx} cy={cy} r="120" fill={`url(#cover-glow-${seed})`} />
+      <g stroke={INK} strokeWidth="1" opacity="0.22">
+        {Array.from({ length: 10 }, (_, line) => (
+          <line key={line} x1="0" x2="400" y1={top + line * rule} y2={top + line * rule} />
+        ))}
+      </g>
 
-        {/* Orbit rings — the same motif as the landing page's background, held
-            still. Only on the hero, where there is room for them to read. */}
-        {variant === "hero" && (
-          <g
-            fill="none"
-            stroke="var(--role)"
-            transform={`rotate(${rotation} ${cx} ${cy})`}
-            opacity="0.45"
-          >
-            <ellipse cx={cx} cy={cy} rx={ringGap * 2.6} ry={ringGap} strokeWidth="1.25" />
-            <ellipse cx={cx} cy={cy} rx={ringGap * 3.6} ry={ringGap * 1.5} strokeWidth="1" opacity="0.7" />
-            <circle cx={cx} cy={cy} r="5" fill="var(--role)" stroke="none" />
+      <line x1={marginX} x2={marginX} y1="0" y2="250" stroke={MARGIN} strokeWidth="1.5" opacity="0.85" />
+
+      <g stroke={PEN} strokeWidth="2.4" strokeLinecap="round" fill="none" opacity="0.62">
+        {entries.map((entry) => (
+          <g key={entry.y}>
+            <path
+              d={`M ${marginX + 12} ${entry.y} C ${marginX + 60} ${entry.y - 3}, ${entry.x2 - 60} ${entry.y + 2}, ${entry.x2} ${entry.y - 1}`}
+            />
+            {entry.tail > 0 && <path d={`M ${entry.tail - 24} ${entry.y} L ${entry.tail} ${entry.y - 1}`} />}
           </g>
-        )}
+        ))}
+      </g>
 
-        {/* A single sweep across the field, so the composition has a direction. */}
-        <path
-          d={`M -20 ${190 + (dotOffset % 3) * 12} C 90 ${150 - dotOffset * 4}, 250 ${
-            230 - dotOffset * 3
-          }, 420 ${140 + (dotOffset % 4) * 10}`}
-          fill="none"
-          stroke="var(--role)"
-          strokeWidth="1.5"
-          opacity="0.35"
-        />
+      {/* The stamp outline, double-ruled like the page's rubber stamps. */}
+      <g
+        transform={`rotate(${stampRot} ${stampX + stampW / 2} ${stampY + 18})`}
+        fill="none"
+        stroke={INK}
+        opacity="0.7"
+      >
+        <rect x={stampX} y={stampY} width={stampW} height="36" rx="3" strokeWidth="2.5" />
+        <rect x={stampX + 4} y={stampY + 4} width={stampW - 8} height="28" rx="2" strokeWidth="1" />
+        <path d={`M ${stampX + 14} ${stampY + 18} H ${stampX + stampW - 14}`} strokeWidth="5" strokeLinecap="round" opacity="0.55" />
       </g>
     </svg>
   );

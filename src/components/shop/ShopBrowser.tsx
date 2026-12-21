@@ -262,13 +262,8 @@ export function ShopBrowser({ products, meta, categories, query, skuMatch, listi
           {t("overline")}
         </p>
         <h1
-          style={{
-            fontSize: 28,
-            fontWeight: 800,
-            letterSpacing: "-0.02em",
-            color: "var(--text-strong)",
-            margin: 0,
-          }}
+          className="cbs-display"
+          style={{ fontSize: 40, color: "var(--text-strong)", margin: 0 }}
         >
           {t("heading")}
         </h1>
@@ -550,7 +545,7 @@ function GroupedToggle({
         alignItems: "center",
         background: "var(--surface-2)",
         border: "none",
-        borderRadius: 999,
+        borderRadius: "var(--radius-chip)",
         padding: 3,
         cursor: "pointer",
       }}
@@ -568,7 +563,7 @@ function GroupedToggle({
             fontSize: 12.5,
             fontWeight: 700,
             padding: "6px 12px",
-            borderRadius: 999,
+            borderRadius: "var(--radius-chip)",
             background: grouped === g ? "var(--surface)" : "transparent",
             color: grouped === g ? "var(--brand-hover)" : "var(--text-muted)",
             boxShadow: grouped === g ? "var(--shadow-xs)" : "none",

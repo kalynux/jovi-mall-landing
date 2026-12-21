@@ -93,69 +93,26 @@ export function PlanCard({
     text: formatLimit(plan, spec, copy, formatNumber),
   }));
 
+  // A rate card from the tariff book (carbon-marketing.css): a white sheet laid
+  // on its party's tinted page. The tier worth starting on is ruled in a double
+  // frame of the party's ink and lifted off the page; nothing else about it
+  // shouts, because the catalogue gives it no label of its own to shout.
   return (
-    <div
-      className={cn(
-        "card relative flex flex-col p-6 transition-all duration-300",
-        highlight
-          ? "border-2 border-role-soft shadow-lg lg:scale-[1.03]"
-          : "hover:-translate-y-1 hover:border-role-soft hover:shadow-md"
-      )}
-    >
-      {highlight && (
-        // The one tier that gets to shout: a brand-gradient crown strip over the
-        // top edge, so the recommended plan is the peak of the row.
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary-600 via-primary-500 to-primary-400"
-        />
-      )}
-      <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">{plan.name}</h3>
+    <article className={cn("cb-sheet mk-rate", highlight && "mk-rate--pick")}>
+      <h3 className="cb-print mk-rate__name">{plan.name}</h3>
 
-      <p
-        className={cn(
-          "mt-4 font-display font-bold text-[var(--text-primary)]",
-          highlight ? "text-4xl" : "text-3xl"
-        )}
-      >
-        {isFree ? (
-          <span
-            className={cn(
-              highlight && "bg-gradient-to-r from-primary-700 to-primary-500 bg-clip-text text-transparent"
-            )}
-          >
-            {copy.free}
-          </span>
-        ) : (
-          <>
-            <span
-              className={cn(
-                highlight && "bg-gradient-to-r from-primary-700 to-primary-500 bg-clip-text text-transparent"
-              )}
-            >
-              {formatPrice(plan.price, plan.currency)}
-            </span>
-            {plan.term_days !== null && (
-              <span className="ms-1 align-middle text-sm font-medium text-[var(--text-muted)]">
-                {copy.perTerm(plan.term_days)}
-              </span>
-            )}
-          </>
+      <p className="mk-rate__price">
+        <span className="cb-display mk-rate__amount">
+          {isFree ? copy.free : formatPrice(plan.price, plan.currency)}
+        </span>
+        {!isFree && plan.term_days !== null && (
+          <span className="mk-rate__term">{copy.perTerm(plan.term_days)}</span>
         )}
       </p>
 
-      <ul className="mt-6 flex-1 space-y-2.5">
+      <ul className="mk-rate__lines">
         {limits.map(({ spec, text }) => (
-          <li
-            key={spec.key}
-            className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--text-secondary)]"
-          >
-            <span
-              aria-hidden="true"
-              className="mt-[7px] h-1.5 w-1.5 flex-shrink-0 rounded-full bg-role"
-            />
-            <span>{text}</span>
-          </li>
+          <li key={spec.key}>{text}</li>
         ))}
       </ul>
 
@@ -165,15 +122,16 @@ export function PlanCard({
       <RoleCtaButton
         role={plan.role}
         fallbackLabel={copy.cta}
-        variant={highlight ? "primary" : "secondary"}
-        size="sm"
-        className="mt-7"
+        variant="ink"
+        size="md"
+        showArrow
+        className={cn("mk-rate__cta", !highlight && "mk-btn-quiet")}
         dataAttrs={{ "data-plan-role": plan.role, "data-plan-code": plan.code }}
         // A provider plan's button must open sign-up on "advertise a service";
         // the kind is fixed at registration and cannot be changed afterwards.
         hrefQuery={vendorKindOf(plan) === "provider" ? "vendorKind=provider" : undefined}
       />
-    </div>
+    </article>
   );
 }
 
@@ -194,14 +152,7 @@ export function PlanGrid({
   if (onSale.length === 0) return null;
 
   return (
-    <div
-      className={cn(
-        "grid gap-5",
-        onSale.length === 1 && "max-w-sm",
-        onSale.length === 2 && "sm:grid-cols-2",
-        onSale.length >= 3 && "lg:grid-cols-3"
-      )}
-    >
+    <div className={cn("mk-rates", `mk-rates--${Math.min(onSale.length, 3)}`)}>
       {onSale.map((plan) => (
         <PlanCard
           key={plan.code}

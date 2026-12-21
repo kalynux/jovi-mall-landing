@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Share links, with WhatsApp first.
+ * Share links, with WhatsApp first. Squared paper keys (carbon-blog.css
+ * `.cbj-share`), light on the cover and ink on the page.
  *
  * That ordering is not a preference, it is the audience: this is a product
  * about selling on WhatsApp, read largely on phones in a market where WhatsApp
@@ -66,8 +67,8 @@ export default function ShareRow({
   ];
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="me-1 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+    <div className="cbj-share">
+      <span className="cb-print cbj-share__label">
         {labels.share}
       </span>
 
@@ -79,9 +80,9 @@ export default function ShareRow({
           rel="noopener noreferrer nofollow"
           aria-label={target.label}
           title={target.label}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-primary-400 hover:bg-[var(--accent-light)] hover:text-[var(--text-primary)]"
+          className="cbj-share__btn"
         >
-          <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" className="h-[1.125rem] w-[1.125rem]" aria-hidden="true">
             <path d={target.path} />
           </svg>
         </a>
@@ -95,10 +96,10 @@ export default function ShareRow({
         // toast needed for a two-word confirmation.
         aria-label={copied ? labels.copied : labels.copy}
         title={copied ? labels.copied : labels.copy}
-        className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-primary-400 hover:bg-[var(--accent-light)] hover:text-[var(--text-primary)]"
+        className="cbj-share__btn cbj-share__copy"
       >
         {copied ? (
-          <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4 text-role" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
             <path
               fillRule="evenodd"
               d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0L3.3 9.7a1 1 0 1 1 1.4-1.4l3.8 3.8 6.8-6.8a1 1 0 0 1 1.4 0Z"

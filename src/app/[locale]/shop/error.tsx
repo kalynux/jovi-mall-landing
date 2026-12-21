@@ -17,5 +17,12 @@ export default function ShopError({
     console.error(error);
   }, [error]);
 
-  return <ErrorScreen variant="shop" reset={reset} digest={error.digest} error={error} />;
+  return <ErrorScreen
+      variant="shop"
+      reset={reset}
+      digest={error.digest}
+      error={error}
+      // Paper, not the marketing pill: see `.cbs-error` in carbon-shop.css.
+      className="cbs-error"
+    />;
 }

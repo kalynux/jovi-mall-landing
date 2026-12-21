@@ -425,8 +425,9 @@ export default function CartPage() {
                 {!isDigital && !quote ? tDelivery("totalBeforeDelivery") : t("total")}
               </span>
               <span
+                className="cbs-figure"
                 style={{
-                  fontSize: 22,
+                  fontSize: 24,
                   fontWeight: 800,
                   fontVariantNumeric: "tabular-nums",
                   color: "var(--text-strong)",
