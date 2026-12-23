@@ -13,13 +13,13 @@ import {
   type IdentifierType,
   type LoginFormValues,
 } from "@/lib/auth/auth.schemas";
-import { loginAndGetRedirect } from "@/lib/auth/auth.service";
+import { enterWorkspace, signIn, type SignInStep } from "@/lib/auth/auth.service";
 import { addRoleReturnPath, validateReturnUrl } from "@/lib/auth/auth.redirect";
 import { errorCodeOf } from "@/lib/auth/error-translator";
 import { useLocale } from "@/lib/i18n-provider";
 import { IS_NATIVE_BUILD } from "@/lib/platform";
 import { localePath } from "@/i18n/routing";
-import { isUiRole, type UiRole } from "@/lib/auth/auth.types";
+import { ApiError, isUiRole, type UiRole, type Workspace } from "@/lib/auth/auth.types";
 import { syncRoleParam, withRole } from "@/lib/auth/role-url";
 import { mapApiErrors, parseRootType } from "@/lib/auth/form-errors";
 import { sanitizePayload } from "@/lib/form/sanitize-payload";
@@ -30,8 +30,24 @@ import { PhoneField } from "@/components/ui/phone";
 import { GlobalError } from "@/components/auth/GlobalError";
 import RolePicker from "@/components/auth/RolePicker";
 import CustomerMagicSignIn from "@/components/auth/CustomerMagicSignIn";
+import WorkspacePicker from "@/components/auth/WorkspacePicker";
 
-type Step = "role" | "customer" | "form";
+type Step = "role" | "customer" | "form" | "workspace";
+
+/**
+ * The `AUTH_WORKSPACE_UNAVAILABLE` hints that have words of their own here
+ * (api-doc/auth/workspaces.md § Errors). `other_app` is absent on purpose: the
+ * website lists every workspace, so it never hears it, and the generic message
+ * covers it if it ever does.
+ */
+const WORKSPACE_HINTS = ["suspended", "business_unavailable", "no_workspace"] as const;
+type WorkspaceHint = (typeof WORKSPACE_HINTS)[number];
+
+function workspaceHintOf(err: unknown): WorkspaceHint | null {
+  if (!(err instanceof ApiError) || err.code !== "AUTH_WORKSPACE_UNAVAILABLE") return null;
+  const hint = err.details?.hint;
+  return (WORKSPACE_HINTS as readonly unknown[]).includes(hint) ? (hint as WorkspaceHint) : null;
+}
 
 /** Shared entrance for whichever step is on screen. */
 const stepMotion = {
@@ -110,6 +126,17 @@ function LoginFormContent() {
    */
   const [missingRole, setMissingRole] = useState<UiRole | null>(null);
   const [addRoleAfterSignIn, setAddRoleAfterSignIn] = useState<UiRole | null>(null);
+
+  /**
+   * The `choose_workspace` answer: a single-use, five-minute ticket and the
+   * places it can open. Dropped the moment it is used or abandoned — the server
+   * spends the ticket on the first attempt, whatever the outcome.
+   */
+  const [choice, setChoice] = useState<{ ticket: string; workspaces: Workspace[] } | null>(null);
+  const [pendingWorkspace, setPendingWorkspace] = useState<string | null>(null);
+
+  /** Why there was nothing to enter, when the server said (see WORKSPACE_HINTS). */
+  const [workspaceHint, setWorkspaceHint] = useState<WorkspaceHint | null>(null);
 
   /**
    * Where signing in goes. The `?return=` the page arrived with, unless the
@@ -193,8 +220,59 @@ function LoginFormContent() {
     window.location.href = safeReturn ?? localePath(locale, "/shop");
   };
 
+  /**
+   * Act on what a correct password led to: leave for the destination, or put
+   * the workspace choice on screen.
+   */
+  const followStep = (next: SignInStep) => {
+    if (next.kind === "redirect") {
+      window.location.href = next.url;
+      return;
+    }
+    setChoice({ ticket: next.ticket, workspaces: next.workspaces });
+    setStep("workspace");
+  };
+
+  /**
+   * One place for every refusal on this page, from the form or from the
+   * picker, so both land on the form with the same banner.
+   */
+  const showSignInError = (err: unknown) => {
+    mapApiErrors(err, setError, tErrors);
+    setWorkspaceHint(workspaceHintOf(err));
+  };
+
+  /**
+   * Redeem the ticket for the picked workspace. A customer workspace signs in
+   * here; any other is a handoff to its app.
+   *
+   * On a refusal the ticket is already spent, so the person goes back to the
+   * form (still filled in) rather than to a picker that can only fail again.
+   */
+  const handlePickWorkspace = async (workspace: Workspace) => {
+    if (!choice || pendingWorkspace) return;
+    setPendingWorkspace(workspace.id);
+    clearErrors("root");
+    try {
+      // Stays "pending" on success: the page is about to unload, and the
+      // picker must not accept a second tap on a spent ticket meanwhile.
+      followStep(await enterWorkspace(choice.ticket, workspace.id, effectiveReturn));
+    } catch (err) {
+      setPendingWorkspace(null);
+      setChoice(null);
+      setStep("form");
+      showSignInError(err);
+    }
+  };
+
+  const handleLeaveWorkspaceChoice = () => {
+    setChoice(null);
+    setStep("form");
+  };
+
   const onSubmit = async (data: LoginFormValues) => {
     clearErrors("root");
+    setWorkspaceHint(null);
 
     try {
       // `identifier_type` picks the input; the backend only wants the
@@ -209,12 +287,11 @@ function LoginFormContent() {
         role: selectedRole ?? undefined,
       });
 
-      window.location.href = await loginAndGetRedirect(
-        payload as typeof data & { role?: UiRole },
-        effectiveReturn
+      followStep(
+        await signIn(payload as typeof data & { role?: UiRole }, effectiveReturn)
       );
     } catch (err) {
-      mapApiErrors(err, setError, tErrors);
+      showSignInError(err);
 
       /**
        * `AUTH_ROLE_NOT_FOUND` here means the password was RIGHT and the account
@@ -290,12 +367,24 @@ function LoginFormContent() {
         ? IS_NATIVE_BUILD
           ? t("customerSignInCodeIntroApp")
           : t("customerSignInCodeIntroWeb")
-        : t("loginSubtitleForm");
+        : step === "workspace"
+          ? t("workspace.subtitle")
+          : t("loginSubtitleForm");
+
+  /**
+   * A shopper signing in with a password: someone who once ran a password
+   * reset, or a former staff member who became a shopper when their last
+   * team seat ended (team accounts, O-24). They reach the form from the
+   * customer step, and "back" returns them there rather than to the picker,
+   * which the app does not even have.
+   */
+  const customerPassword = step === "form" && selectedRole === "customer";
+  const handleBackFromForm = customerPassword ? () => setStep("customer") : handleBackToRole;
 
   // The customer branch is a whole different sign-in — a bot-issued link or
   // code, no password anywhere — so the two-step role/details rail does not
-  // describe it and is not shown on it.
-  const showSteps = step !== "customer";
+  // describe it and is not shown on it, nor on its password fallback.
+  const showSteps = step !== "customer" && !customerPassword;
 
   return (
     <AuthSplitShell
@@ -308,8 +397,9 @@ function LoginFormContent() {
       role={selectedRole}
       footer={
         // On the form step the "Create account" button below already carries
-        // this, so it isn't repeated here.
-        step === "form" ? undefined : (
+        // this, so it isn't repeated here; and the workspace step is for
+        // someone who has just proved they have an account.
+        step === "form" || step === "workspace" ? undefined : (
           <>
             {t("noAccount")}{" "}
             <Link
@@ -349,6 +439,29 @@ function LoginFormContent() {
               onBack={IS_NATIVE_BUILD ? undefined : handleBackToRole}
               backLabel={customerOnly ? t("signInOtherRole") : undefined}
             />
+            {/* The way in for a shopper who holds a password — above all a
+                former team member, whose business app sends them here as a
+                shopper (O-24) and who may never have used the bot. Quiet,
+                because most shoppers have no password at all. */}
+            <button
+              type="button"
+              onClick={() => setStep("form")}
+              className="mt-5 w-full text-center text-xs font-medium text-[var(--text-muted)] underline-offset-4 transition-colors hover:text-primary-600 hover:underline"
+            >
+              {t("passwordInstead")}
+            </button>
+          </motion.div>
+        )}
+
+        {/* ── Step: choose a workspace (team accounts) ───────────────────── */}
+        {step === "workspace" && choice && (
+          <motion.div key="workspace" {...stepMotion}>
+            <WorkspacePicker
+              workspaces={choice.workspaces}
+              pending={pendingWorkspace}
+              onPick={handlePickWorkspace}
+              onBack={handleLeaveWorkspaceChoice}
+            />
           </motion.div>
         )}
 
@@ -369,7 +482,7 @@ function LoginFormContent() {
                 </span>
                 <button
                   type="button"
-                  onClick={handleBackToRole}
+                  onClick={handleBackFromForm}
                   className="rounded-full bg-[var(--accent-light)] px-2.5 py-1 font-display text-xs font-semibold capitalize text-primary-600 transition-colors hover:bg-primary-100"
                 >
                   {tModal(`roles.${selectedRole}.label` as Parameters<typeof tModal>[0])} ↩
@@ -458,6 +571,7 @@ function LoginFormContent() {
               );
               // See the note in `onSubmit` for why naming the role is safe here.
               const refused = errorCode === "AUTH_ROLE_NOT_FOUND" ? missingRole : null;
+              const hint = errorCode === "AUTH_WORKSPACE_UNAVAILABLE" ? workspaceHint : null;
               return (
                 <GlobalError
                   message={
@@ -465,7 +579,16 @@ function LoginFormContent() {
                       ? t("roleMissing.body", {
                           role: tModal(`roles.${refused}.label` as Parameters<typeof tModal>[0]),
                         })
-                      : errors.root?.message
+                      : errorCode === "ROLE_CLOSED"
+                        ? // A former staff member who had closed a customer
+                          // account before (O-24). The shared errors entry is
+                          // worded for add-role ("this role…"); to this person
+                          // the customer profile is the account. Terminal —
+                          // nothing on this page retries it.
+                          t("signInRoleClosed")
+                        : hint
+                          ? t(`signInHint.${hint}`)
+                          : errors.root?.message
                   }
                   requestId={requestId}
                   errorCode={errorCode}

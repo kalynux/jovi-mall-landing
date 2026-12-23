@@ -37,7 +37,11 @@ export async function registerDevice(
 ): Promise<RegisteredDevice> {
   return apiFetch<RegisteredDevice>("/api/customer/devices", {
     method: "POST",
-    body: JSON.stringify({ token, platform, userAgent }),
+    // `app: "customer"` (team accounts, owner decision O-2): the token then
+    // receives only this person's SHOPPER pushes. Without it the server keeps
+    // the old "every push for this person" behaviour, so someone who is also
+    // a vendor or team member would get shop-floor alerts in the shopping app.
+    body: JSON.stringify({ token, platform, userAgent, app: "customer" }),
   });
 }
 

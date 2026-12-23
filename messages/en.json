@@ -569,6 +569,32 @@
                 "body": "Customers find you and unlock your contacts. You pay per contact, in credits. No orders, no commission."
             },
             "permanent": "You can’t change this choice later."
+        },
+        "signInRoleClosed": "This account was closed and can't be reopened.",
+        "passwordInstead": "Have a password? Sign in with it",
+        "signInHint": {
+            "suspended": "Your place on this team is suspended. Ask the business owner to reinstate you.",
+            "business_unavailable": "This business is unavailable right now.",
+            "no_workspace": "There's nothing you can sign in to on this account yet."
+        },
+        "workspace": {
+            "subtitle": "Your account opens in more than one place. Choose where to go.",
+            "ownAccount": "Your own account",
+            "teamMember": "Team member",
+            "opensOtherApp": "Opens in another app",
+            "back": "Back to sign in",
+            "reason": {
+                "suspended": "Your place on this team is suspended",
+                "business_suspended": "This business is suspended",
+                "business_unavailable": "This business is unavailable right now"
+            }
+        },
+        "handoff": {
+            "title": "Signing you in",
+            "redeeming": "Opening your shopping account…",
+            "failedTitle": "This link didn't work",
+            "missingCode": "This sign-in link is incomplete. Please sign in again.",
+            "signIn": "Sign in"
         }
     },
     "authMe": {
@@ -1007,7 +1033,10 @@
         "LISTING_REVEAL_DAILY_LIMIT": "You’ve reached today’s limit for this business. Try again tomorrow.",
         "LISTING_FIELD_UNAVAILABLE": "This business hasn’t given that contact detail.",
         "LISTING_VIDEO_UNAVAILABLE": "This video is no longer available.",
-        "LISTING_LEAD_NOT_FOUND": "You can only answer for a business whose contact you unlocked."
+        "LISTING_LEAD_NOT_FOUND": "You can only answer for a business whose contact you unlocked.",
+        "AUTH_WORKSPACE_UNAVAILABLE": "There's nothing you can sign in to on this account right now.",
+        "AUTH_WORKSPACE_TICKET_INVALID": "That sign-in took too long or was already used. Please sign in again.",
+        "AUTH_HANDOFF_CODE_INVALID": "This sign-in link has expired or was already used. Please sign in again."
     },
     "checkout": {
         "errors": {
@@ -2915,6 +2944,13 @@
                 "signOutConfirmTitle": "Sign out?",
                 "signOutConfirmBody": "You'll need the bot's sign-in link or code to get back in. Your cart, saved addresses and orders stay on your account.",
                 "staySignedIn": "Stay signed in"
+            },
+            "nameMissing": {
+                "title": "Add your name",
+                "body": "Tell us what to call you. You can change it later.",
+                "label": "Your name",
+                "save": "Save",
+                "saving": "Saving…"
             }
         },
         "security": {

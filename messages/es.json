@@ -569,6 +569,32 @@
                 "body": "Los clientes te encuentran y desbloquean tus contactos. Pagas por contacto, en créditos. Sin pedidos ni comisión."
             },
             "permanent": "No podrás cambiar esta elección más adelante."
+        },
+        "signInRoleClosed": "Esta cuenta se cerró y no se puede reabrir.",
+        "passwordInstead": "¿Tienes contraseña? Inicia sesión con ella",
+        "signInHint": {
+            "suspended": "Tu puesto en este equipo está suspendido. Pide al propietario del negocio que te readmita.",
+            "business_unavailable": "Este negocio no está disponible en este momento.",
+            "no_workspace": "Esta cuenta todavía no da acceso a ningún espacio."
+        },
+        "workspace": {
+            "subtitle": "Tu cuenta abre más de un espacio. Elige adónde ir.",
+            "ownAccount": "Tu propia cuenta",
+            "teamMember": "Miembro del equipo",
+            "opensOtherApp": "Se abre en otra aplicación",
+            "back": "Volver a iniciar sesión",
+            "reason": {
+                "suspended": "Tu puesto en este equipo está suspendido",
+                "business_suspended": "Este negocio está suspendido",
+                "business_unavailable": "Este negocio no está disponible en este momento"
+            }
+        },
+        "handoff": {
+            "title": "Iniciando sesión",
+            "redeeming": "Abriendo tu cuenta de compras…",
+            "failedTitle": "Este enlace no funcionó",
+            "missingCode": "Este enlace de inicio de sesión está incompleto. Vuelve a iniciar sesión.",
+            "signIn": "Iniciar sesión"
         }
     },
     "authMe": {
@@ -1007,7 +1033,10 @@
         "LISTING_REVEAL_DAILY_LIMIT": "Has alcanzado el límite de hoy para este negocio. Vuelve a intentarlo mañana.",
         "LISTING_FIELD_UNAVAILABLE": "Este negocio no ha dado ese dato de contacto.",
         "LISTING_VIDEO_UNAVAILABLE": "Este vídeo ya no está disponible.",
-        "LISTING_LEAD_NOT_FOUND": "Solo puedes responder por un negocio cuyo contacto hayas desbloqueado."
+        "LISTING_LEAD_NOT_FOUND": "Solo puedes responder por un negocio cuyo contacto hayas desbloqueado.",
+        "AUTH_WORKSPACE_UNAVAILABLE": "Ahora mismo no puedes iniciar sesión en ningún espacio de esta cuenta.",
+        "AUTH_WORKSPACE_TICKET_INVALID": "Ese inicio de sesión tardó demasiado o ya se usó. Vuelve a iniciar sesión.",
+        "AUTH_HANDOFF_CODE_INVALID": "Este enlace de inicio de sesión caducó o ya se usó. Vuelve a iniciar sesión."
     },
     "checkout": {
         "errors": {
@@ -2915,6 +2944,13 @@
                 "signOutConfirmTitle": "¿Cerrar sesión?",
                 "signOutConfirmBody": "Necesitarás el enlace o el código de acceso del bot para volver a entrar. Tu carrito, tus direcciones guardadas y tus pedidos siguen en tu cuenta.",
                 "staySignedIn": "Seguir con la sesión iniciada"
+            },
+            "nameMissing": {
+                "title": "Añade tu nombre",
+                "body": "Dinos cómo llamarte. Puedes cambiarlo más tarde.",
+                "label": "Tu nombre",
+                "save": "Guardar",
+                "saving": "Guardando…"
             }
         },
         "security": {

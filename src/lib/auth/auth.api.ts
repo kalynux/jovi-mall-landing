@@ -3,6 +3,7 @@ import type {
     RegisterPayload,
     AddRolePayload,
     AuthApiResponse,
+    LoginResponse,
     Role,
     BrowserRefreshResponse,
     MagicSignInResponse,
@@ -19,7 +20,9 @@ import { USES_BEARER_AUTH, saveFromResponse, clear as clearTokens } from "./toke
  * same error codes — only the delivery differs, which is why one constant can
  * switch between them.
  *
- * ⚠️ **Only the four session-minting routes have a twin.** Everything below this
+ * ⚠️ **Only the session-minting routes have a twin** (login, register,
+ * add-role, auth-me, and since team accounts workspace and handoff/redeem).
+ * Everything below this
  * block — `me`, `logout`, email verification, password reset — is deliberately
  * on the shared path: those either read a credential the bearer already
  * satisfies, or take one in the body. Do not widen this prefix into a blanket
@@ -40,12 +43,53 @@ async function keepSession(res: AuthApiResponse): Promise<AuthApiResponse> {
 
 // ─── Auth API ────────────────────────────────────────────────────────────────
 
-/** POST /auth/login — sets cookies on the web, returns `data.tokens` in the app. */
-export async function login(payload: LoginPayload): Promise<AuthApiResponse> {
+/**
+ * POST /auth/login — sets cookies on the web, returns `data.tokens` in the app.
+ *
+ * Since team accounts it has three answers (api-doc/auth/workspaces.md): a
+ * session, `choose_workspace` (no cookie, no tokens — redeem the ticket with
+ * `chooseWorkspace`), or `handoff` to another app. Only the first carries a
+ * credential, and `saveFromResponse` is a no-op on the other two.
+ */
+export async function login(payload: LoginPayload): Promise<LoginResponse> {
+    const res = await apiFetch<LoginResponse>(`${SESSION_NS}/login`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+    });
+    await saveFromResponse(res as { tokens?: { accessToken?: string; refreshToken?: string } });
+    return res;
+}
+
+/**
+ * POST /auth/workspace — redeem a `choose_workspace` ticket for the picked
+ * workspace. Public: the ticket is the credential.
+ *
+ * ⚠ The ticket lasts 5 minutes and is **spent by the attempt**, whatever the
+ * outcome. On any refusal the only way on is a fresh sign-in — never re-post it.
+ */
+export async function chooseWorkspace(
+    ticket: string,
+    workspaceId: string
+): Promise<LoginResponse> {
+    const res = await apiFetch<LoginResponse>(`${SESSION_NS}/workspace`, {
+        method: "POST",
+        body: JSON.stringify({ ticket, workspaceId }),
+    });
+    await saveFromResponse(res as { tokens?: { accessToken?: string; refreshToken?: string } });
+    return res;
+}
+
+/**
+ * POST /auth/handoff/redeem — the vendor and agency dashboards send a person
+ * here with a 60-second, single-use code when they pick their customer
+ * workspace. Public: the code is the credential. `AUTH_HANDOFF_CODE_INVALID`
+ * (401) covers unknown, spent and expired alike.
+ */
+export async function redeemHandoff(code: string): Promise<AuthApiResponse> {
     return keepSession(
-        await apiFetch<AuthApiResponse>(`${SESSION_NS}/login`, {
+        await apiFetch<AuthApiResponse>(`${SESSION_NS}/handoff/redeem`, {
             method: "POST",
-            body: JSON.stringify(payload),
+            body: JSON.stringify({ code }),
         })
     );
 }

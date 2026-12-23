@@ -569,6 +569,32 @@
                 "body": "Les clients vous trouvent et débloquent vos contacts. Vous payez par contact, en crédits. Pas de commandes, pas de commission."
             },
             "permanent": "Ce choix ne pourra plus être modifié ensuite."
+        },
+        "signInRoleClosed": "Ce compte a été fermé et ne peut pas être rouvert.",
+        "passwordInstead": "Vous avez un mot de passe ? Connectez-vous avec",
+        "signInHint": {
+            "suspended": "Votre place dans cette équipe est suspendue. Demandez au propriétaire de l'entreprise de vous réintégrer.",
+            "business_unavailable": "Cette entreprise n'est pas disponible pour le moment.",
+            "no_workspace": "Ce compte ne donne encore accès à aucun espace."
+        },
+        "workspace": {
+            "subtitle": "Votre compte ouvre plusieurs espaces. Choisissez où aller.",
+            "ownAccount": "Votre propre compte",
+            "teamMember": "Membre de l'équipe",
+            "opensOtherApp": "S'ouvre dans une autre application",
+            "back": "Retour à la connexion",
+            "reason": {
+                "suspended": "Votre place dans cette équipe est suspendue",
+                "business_suspended": "Cette entreprise est suspendue",
+                "business_unavailable": "Cette entreprise n'est pas disponible pour le moment"
+            }
+        },
+        "handoff": {
+            "title": "Connexion en cours",
+            "redeeming": "Ouverture de votre compte d'achat…",
+            "failedTitle": "Ce lien n'a pas fonctionné",
+            "missingCode": "Ce lien de connexion est incomplet. Veuillez vous reconnecter.",
+            "signIn": "Se connecter"
         }
     },
     "authMe": {
@@ -1007,7 +1033,10 @@
         "LISTING_REVEAL_DAILY_LIMIT": "Vous avez atteint la limite du jour pour cette entreprise. Réessayez demain.",
         "LISTING_FIELD_UNAVAILABLE": "Cette entreprise n’a pas indiqué ce moyen de contact.",
         "LISTING_VIDEO_UNAVAILABLE": "Cette vidéo n’est plus disponible.",
-        "LISTING_LEAD_NOT_FOUND": "Vous ne pouvez répondre que pour une entreprise dont vous avez débloqué un contact."
+        "LISTING_LEAD_NOT_FOUND": "Vous ne pouvez répondre que pour une entreprise dont vous avez débloqué un contact.",
+        "AUTH_WORKSPACE_UNAVAILABLE": "Vous ne pouvez vous connecter à aucun espace de ce compte pour le moment.",
+        "AUTH_WORKSPACE_TICKET_INVALID": "Cette connexion a pris trop de temps ou a déjà été utilisée. Veuillez vous reconnecter.",
+        "AUTH_HANDOFF_CODE_INVALID": "Ce lien de connexion a expiré ou a déjà été utilisé. Veuillez vous reconnecter."
     },
     "checkout": {
         "errors": {
@@ -2915,6 +2944,13 @@
                 "signOutConfirmTitle": "Se déconnecter ?",
                 "signOutConfirmBody": "Il vous faudra le lien ou le code de connexion du bot pour revenir. Votre panier, vos adresses enregistrées et vos commandes restent sur votre compte.",
                 "staySignedIn": "Rester connecté"
+            },
+            "nameMissing": {
+                "title": "Ajoutez votre nom",
+                "body": "Dites-nous comment vous appeler. Vous pourrez le modifier plus tard.",
+                "label": "Votre nom",
+                "save": "Enregistrer",
+                "saving": "Enregistrement…"
             }
         },
         "security": {

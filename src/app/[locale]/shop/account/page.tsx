@@ -20,6 +20,7 @@ import type { CustomerProfile } from "@/lib/shop/customer.types";
 import { LegalLink } from "@/components/legal/LegalLink";
 import type { LegalDoc } from "@/lib/legal";
 import { ClosureRequestBanner } from "@/components/shop/account/ClosureRequestBanner";
+import { AddYourNameCard } from "@/components/shop/account/AddYourNameCard";
 
 interface MenuRow {
   icon: IconName;
@@ -253,6 +254,10 @@ export default function AccountPage() {
           </>
         ) : null}
       </div>
+
+      {/* Only while the profile has no name — a former team member who
+          became a shopper may arrive without one (O-24). */}
+      {p && !p.name?.trim() && <AddYourNameCard onSaved={profile.set} />}
 
       {/* Renders nothing unless an administrator has asked to close this
           account and the request is still open (ADR-A10). */}

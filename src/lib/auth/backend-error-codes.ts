@@ -103,6 +103,18 @@ export type BackendErrorCode =
      * `lib/api/client.ts` signs out on it globally and never retries.
      */
     | "AUTH_ROLE_CLOSED"
+    // ─── Workspaces (team accounts, api-doc/auth/workspaces.md § Errors) ───────
+    /**
+     * 403. Nothing this person can enter: `details.hint` says why —
+     * `suspended` (their staff seat), `business_unavailable` (the business
+     * owner's account is suspended, O-26), `no_workspace`, or `other_app`
+     * (never on this site, which lists every workspace).
+     */
+    | "AUTH_WORKSPACE_UNAVAILABLE"
+    /** 401. The `choose_workspace` ticket is unknown, spent or past its 5 minutes — sign in again. */
+    | "AUTH_WORKSPACE_TICKET_INVALID"
+    /** 401. The handoff code is unknown, spent or past its 60 seconds — sign in again. */
+    | "AUTH_HANDOFF_CODE_INVALID"
     // ─── Passwordless customer sign-in (api-doc/auth/magic-login.md) ───────────
     /** 401. The magic link is unknown, malformed, or already spent. */
     | "MAGIC_LINK_INVALID"
@@ -651,8 +663,21 @@ export type BackendErrorCode =
     | "ROLE_CLOSURE_REQUEST_EXPIRED"
     /** 422. Something live is attached; `details.blockers` lists it. Never retry. */
     | "ROLE_CLOSURE_BLOCKED"
-    /** 409 from add-role: this role was closed on the account and cannot be reopened. */
+    /**
+     * 409: this role was closed on the account and cannot be reopened. From
+     * add-role, and — since team accounts (O-24) — from a password sign-in by
+     * a former staff member who had closed a customer account before. The
+     * login page words it for the account ("This account was closed…"),
+     * because to that person the customer profile IS the account. Never retry.
+     */
     | "ROLE_CLOSED"
+    /**
+     * 409 from `POST /api/me/close`: the account owns a vendor or agency
+     * business that still has staff (api-doc/me/account-closure.md). An owner
+     * hears `ACCOUNT_CLOSURE_ROLE_NOT_ELIGIBLE` first, so the storefront should
+     * never see it; listed so the type covers the endpoint.
+     */
+    | "TEAM_MEMBERS_REMAIN"
     /**
      * ─── Contact change (`login_email` / `login_phone`) ──────────────────────
      *

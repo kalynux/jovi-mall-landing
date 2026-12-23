@@ -165,7 +165,73 @@ export interface LoginPayload {
     identifier: string;
     password: string;
     role?: UiRole;
+    /**
+     * Which app is calling (owner decision O-4, api-doc/auth/workspaces.md
+     * § Per-app lists). This site always sends `"website"`: the server then
+     * lists ALL of a person's workspaces, signs in here only to the customer
+     * one, and answers a handoff for a vendor / agency / agent workspace.
+     */
+    app?: "website";
 }
+
+// ─── Workspaces (team accounts, api-doc/auth/workspaces.md) ──────────────────
+
+/** The app a workspace lives in. `customer` is this storefront. */
+export type WorkspaceApp = "customer" | "vendor" | "agency" | "agent";
+
+/** Why a listed workspace cannot be entered right now. */
+export type WorkspaceUnavailableReason =
+    | "suspended"
+    | "business_suspended"
+    | "business_unavailable";
+
+/**
+ * One place a person can work: their own profile of a role (`own:<role>`), or
+ * a staff seat in someone's business (`team:<memberId>`). Treat `id` as opaque
+ * and never build one — send back the ids the API returned.
+ */
+export interface Workspace {
+    id: string;
+    kind: "own" | "team";
+    role: Role;
+    app: WorkspaceApp;
+    /** Vendor / agency workspaces only — the Store or Magazin name. */
+    businessName?: string | null;
+    businessId?: string | null;
+    logo?: { url?: string | null } | null;
+    /** Team seats only — the person's roles there, already in their language. */
+    roleLabels?: string[];
+    available: boolean;
+    reason?: WorkspaceUnavailableReason;
+}
+
+/**
+ * "This workspace lives in another app — open it there." `url` carries a
+ * 60-second single-use code (`<app>/auth/handoff?code=…`), except for an agent
+ * workspace (the app's plain URL) and when the server has no address for that
+ * app (`null`).
+ */
+export interface Handoff {
+    app: WorkspaceApp;
+    url: string | null;
+}
+
+/**
+ * The three answers of `POST /auth/login` (and the two of
+ * `POST /auth/workspace`) once team accounts are live.
+ *
+ * Signed in carries no `step` — except that the O-24 table in workspaces.md
+ * writes `step: "signed_in"`, so both spellings are read as signed in.
+ */
+export type LoginResponse =
+    | (AuthApiResponse & { step?: "signed_in" })
+    | {
+          step: "choose_workspace";
+          ticket: string;
+          ticketExpiresIn: number;
+          workspaces: Workspace[];
+      }
+    | { step: "handoff"; handoff: Handoff };
 
 /**
  * The two kinds of vendor (api-doc/customer/FRONTEND-CHANGELOG-service-listings.md):

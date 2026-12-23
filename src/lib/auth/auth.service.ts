@@ -1,6 +1,9 @@
 import type {
     AuthState,
+    Handoff,
     LoginPayload,
+    LoginResponse,
+    Workspace,
     RegisterPayload,
     AddRolePayload,
     AuthUser,
@@ -112,24 +115,76 @@ export async function restoreSession(): Promise<SessionOutcome> {
 // ─── Login ───────────────────────────────────────────────────────────────────
 
 /**
- * Performs login and returns the URL to hand the browser.
+ * What a correct password leads to (team accounts, api-doc/auth/workspaces.md):
+ * somewhere to send the browser, or a choice the person has to make first.
+ */
+export type SignInStep =
+    | { kind: "redirect"; url: string }
+    | { kind: "choose"; ticket: string; workspaces: Workspace[] };
+
+/**
+ * Where a handoff to another app goes.
  *
- * Every one of these used to return a two-armed `PostAuthAction`, because a
- * WhatsApp verification gate could interpose itself between authenticating and
- * arriving. That gate is gone — `POST /auth/request-wa-verification` was
- * deleted along with the whole per-role WhatsApp link surface, and connecting a
- * messaging account is no longer an auth concern at all
- * (api-doc/connections/README.md § "What was removed"). Signing in now has
- * exactly one outcome, so it returns exactly one thing.
+ * The server's `url` is used as given — it carries the one-time code the other
+ * app redeems — with two exceptions:
+ *
+ * - **agent**: the server answers the agent app's plain URL, and
+ *   `agent.wi-mall.com` is an App Links host that 404s in every browser. The
+ *   same rule every other agent destination here follows (`getRoleUrl`) sends
+ *   anyone the link cannot open in the app to `/apps#agent` instead.
+ * - **no url** (the server has no address for that app): that app's home,
+ *   which asks them to sign in there. "Open the other app" in words would be a
+ *   dead end on a page with no link.
+ */
+export function handoffDestination(handoff: Handoff): string {
+    if (handoff.app === "agent") return getRoleUrl("agent");
+    if (handoff.url) return handoff.url;
+    return getRoleUrl(handoff.app === "customer" ? "customer" : handoff.app);
+}
+
+/** Turns any of the login / workspace answers into the next step. */
+function nextStep(res: LoginResponse, returnParam?: string | null): SignInStep {
+    if (res.step === "choose_workspace") {
+        return { kind: "choose", ticket: res.ticket, workspaces: res.workspaces };
+    }
+    if (res.step === "handoff") {
+        // `return` was a page on THIS site; the other app has its own home.
+        return { kind: "redirect", url: handoffDestination(res.handoff) };
+    }
+    return { kind: "redirect", url: resolvePostLoginUrl(res.role, returnParam) };
+}
+
+/**
+ * Signs in with a password and says what comes next.
+ *
+ * Always sends `app: "website"`: this site lists every workspace a person
+ * has, signs in itself only to the customer one, and hands the rest off.
+ *
+ * A former staff member whose last seat is gone (O-24) needs nothing special
+ * here — the server gives them the customer role and this answers an
+ * ordinary customer sign-in.
  *
  * Throws ApiError / AuthError on login failure (handled by the calling form).
  */
-export async function loginAndGetRedirect(
+export async function signIn(
     payload: LoginPayload,
     returnParam?: string | null
-): Promise<string> {
-    const { role } = await api.login(payload);
-    return resolvePostLoginUrl(role, returnParam);
+): Promise<SignInStep> {
+    return nextStep(await api.login({ ...payload, app: "website" }), returnParam);
+}
+
+/**
+ * Redeems a `choose_workspace` ticket for the picked workspace.
+ *
+ * The ticket is spent by this call whatever happens, so the caller must send
+ * a refusal back to the sign-in form rather than offer the picker again.
+ */
+export async function enterWorkspace(
+    ticket: string,
+    workspaceId: string,
+    returnParam?: string | null
+): Promise<SignInStep> {
+    return nextStep(await api.chooseWorkspace(ticket, workspaceId), returnParam);
 }
 
 // ─── Register ────────────────────────────────────────────────────────────────
