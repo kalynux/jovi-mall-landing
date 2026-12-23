@@ -78,6 +78,13 @@ export type PublicPlan = {
   vendorKind?: VendorKind | null;
   /** Provider plans only: listings live at once. `null` = unlimited there. */
   maxActiveListings?: number | null;
+  /**
+   * Staff the owner may have (members plus pending invitations; the owner is not
+   * counted). Since team accounts, 2026-11. ⚠ Unlike every other limit here it is
+   * **never `null`**, and `0` means "no staff", not "unlimited"
+   * (api-doc/public/README.md). Optional only because an older API sent no key.
+   */
+  maxTeamMembers?: number;
   is_active: boolean;
   sort_order: number;
 };
@@ -130,7 +137,18 @@ export type LimitSpec = {
   key: string;
   field: keyof PublicPlan;
   format: "count" | "bytes" | "percent";
+  /**
+   * The field has no "unlimited" value, so a missing one means an older API that
+   * does not send it: `limitsFor` drops the line rather than print "unlimited".
+   */
+  optional?: true;
 };
+
+/**
+ * Team seats (`maxTeamMembers`). Not on agent cards: every agent plan is 0 and an
+ * agent account has no team to add people to.
+ */
+const TEAM_LIMIT: LimitSpec = { key: "team", field: "maxTeamMembers", format: "count", optional: true };
 
 export const PLAN_LIMITS: Record<PlanRole, LimitSpec[]> = {
   vendor: [
@@ -138,11 +156,13 @@ export const PLAN_LIMITS: Record<PlanRole, LimitSpec[]> = {
     { key: "storage", field: "max_storage_bytes", format: "bytes" },
     { key: "commission", field: "commission_percent", format: "percent" },
     { key: "credits", field: "credit_allowance", format: "count" },
+    TEAM_LIMIT,
   ],
   agency: [
     { key: "openShipments", field: "max_unterminated_shipments", format: "count" },
     { key: "storage", field: "max_storage_bytes", format: "bytes" },
     { key: "credits", field: "credit_allowance", format: "count" },
+    TEAM_LIMIT,
   ],
   agent: [
     { key: "concurrentDeliveries", field: "max_unterminated_shipments", format: "count" },
@@ -160,6 +180,7 @@ export const PROVIDER_LIMITS: LimitSpec[] = [
   { key: "listings", field: "maxActiveListings", format: "count" },
   { key: "storage", field: "max_storage_bytes", format: "bytes" },
   { key: "credits", field: "credit_allowance", format: "count" },
+  TEAM_LIMIT,
 ];
 
 /** A vendor plan with no `vendorKind` (an older API) is a seller plan. */
@@ -169,7 +190,8 @@ export function vendorKindOf(plan: Pick<PublicPlan, "role" | "vendorKind">): Ven
 }
 
 export function limitsFor(plan: PublicPlan): LimitSpec[] {
-  return vendorKindOf(plan) === "provider" ? PROVIDER_LIMITS : PLAN_LIMITS[plan.role];
+  const specs = vendorKindOf(plan) === "provider" ? PROVIDER_LIMITS : PLAN_LIMITS[plan.role];
+  return specs.filter((spec) => !spec.optional || typeof plan[spec.field] === "number");
 }
 
 /* ─── Fetching ────────────────────────────────────────────────────────────── */

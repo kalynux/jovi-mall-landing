@@ -1160,7 +1160,9 @@
                 "openShipments": "entregas abertas ao mesmo tempo",
                 "concurrentDeliveries": "entregas por vez",
                 "listings": "anúncios de serviço ativos",
-                "listingsCount": "{count, plural, one {{n} anúncio de serviço ativo} other {{n} anúncios de serviço ativos}}"
+                "listingsCount": "{count, plural, one {{n} anúncio de serviço ativo} other {{n} anúncios de serviço ativos}}",
+                "team": "membros da equipe",
+                "teamCount": "{count, plural, =0 {Sem membros de equipe} one {{n} membro da equipe} other {{n} membros da equipe}}"
             }
         },
         "facts": {

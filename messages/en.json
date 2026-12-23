@@ -1160,7 +1160,9 @@
                 "openShipments": "deliveries open at once",
                 "concurrentDeliveries": "deliveries at a time",
                 "listings": "live service listings",
-                "listingsCount": "{count, plural, one {{n} live service listing} other {{n} live service listings}}"
+                "listingsCount": "{count, plural, one {{n} live service listing} other {{n} live service listings}}",
+                "team": "team members",
+                "teamCount": "{count, plural, =0 {No team members} one {{n} team member} other {{n} team members}}"
             }
         },
         "facts": {

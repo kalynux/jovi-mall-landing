@@ -114,6 +114,8 @@ export default async function PricingPage({ params }: PageProps) {
     unlimited: t("plans.unlimited"),
     countPhrases: {
       listings: (n: string, count: number) => t("plans.limits.listingsCount", { n, count }),
+      // "1 team member", and "No team members" for 0, which is "no staff" here.
+      team: (n: string, count: number) => t("plans.limits.teamCount", { n, count }),
     },
     limitLabels: {
       products: t("plans.limits.products"),
@@ -123,6 +125,7 @@ export default async function PricingPage({ params }: PageProps) {
       credits: t("plans.limits.credits"),
       openShipments: t("plans.limits.openShipments"),
       concurrentDeliveries: t("plans.limits.concurrentDeliveries"),
+      team: t("plans.limits.team"),
     },
   };
 
