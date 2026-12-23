@@ -2,9 +2,10 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
+import { lockBodyScroll } from "@/lib/scroll-lock";
 import { useHydrated } from "@/lib/use-hydrated";
 import { IconButton } from "./IconButton";
 
@@ -88,6 +89,56 @@ export function BottomSheet({
    * false, so the two passes agree without a cascading re-render.
    */
   const hydrated = useHydrated();
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  /**
+   * Scroll lock and focus, bound to `open` alone so a caller's inline `onClose`
+   * (a new function every render) cannot re-run them.
+   *
+   * The lock is the shared counted one (`lib/scroll-lock`). This used to save
+   * and restore `body.style.overflow` itself, which the filter sheet and the
+   * category sheet stacked on it could unwind in the wrong order — after
+   * closing both, the shop stayed `overflow: hidden` and would not scroll.
+   *
+   * Neither happens while the overlay is `display: none`: `MenuSheet` keeps
+   * this sheet mounted above `sm`, where its dropdown is the menu on screen,
+   * and locking there took the page's scrollbar away (the layout jumped
+   * sideways on Windows) just for opening a dropdown.
+   *
+   * Focus moves into the panel so the keyboard and a screen reader start in
+   * the sheet rather than behind its scrim, and goes back to the trigger on
+   * close — unless the action that closed the sheet already put it somewhere.
+   * Opening is a layout effect, so the trigger is read before any child's own
+   * effect gets the chance to move focus, and that child's choice then stands.
+   * Handing focus back is a passive effect on purpose: a layout cleanup runs
+   * inside React's commit, which then restores whatever was focused before it
+   * — the closing panel — and silently undoes the hand-back.
+   */
+  const openerRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const overlay = overlayRef.current;
+    if (overlay && getComputedStyle(overlay).display === "none") return;
+    const release = lockBodyScroll();
+    openerRef.current = document.activeElement as HTMLElement | null;
+    panelRef.current?.focus({ preventScroll: true });
+    return release;
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const panel = panelRef.current;
+    return () => {
+      const opener = openerRef.current;
+      openerRef.current = null;
+      const now = document.activeElement;
+      const stray = !now || now === document.body || (panel?.contains(now) ?? false);
+      if (stray && opener && opener !== document.body && document.contains(opener)) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     if (layer === "top") openTopSheets += 1;
@@ -112,15 +163,9 @@ export function BottomSheet({
     };
     document.addEventListener("keydown", onKey);
 
-    // Nesting is safe here: the inner sheet's `prev` is the outer's "hidden",
-    // so unwinding in either order lands back on the page's own value.
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
     return () => {
       if (layer === "top") openTopSheets -= 1;
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
     };
   }, [open, onClose, layer]);
 
@@ -128,6 +173,7 @@ export function BottomSheet({
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={overlayRef}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -155,6 +201,8 @@ export function BottomSheet({
             // Announced as a dialog rather than as an unlabelled box of divs: a
             // screen reader lands in the panel with no idea it is modal, and the
             // scrim behind it is a click target it cannot see.
+            ref={panelRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -164,6 +212,9 @@ export function BottomSheet({
             style={{
               background: "var(--surface)",
               boxShadow: "var(--shadow-sheet)",
+              // Focused on open (tabIndex -1) only so the keyboard starts here;
+              // the panel is not a control, so it draws no ring.
+              outline: "none",
               maxHeight: "88vh",
               display: "flex",
               flexDirection: "column",

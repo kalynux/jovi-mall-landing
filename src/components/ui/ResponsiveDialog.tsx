@@ -12,7 +12,8 @@
  * the two dialogs cannot drift apart on that either.
  */
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ export default function ResponsiveDialog({
   className,
 }: ResponsiveDialogProps) {
   const titleId = useId();
+  const tCommon = useTranslations("shop.common");
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   /**
@@ -59,13 +61,37 @@ export default function ResponsiveDialog({
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // `defaultPrevented`: a list open inside the dialog (CountrySelect in a
+    // PhoneField) claims its own Escape, and must not take the dialog with it.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) onClose();
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  /**
+   * Focus moves in on open and goes back to the opener on close, as in
+   * ModalShell. Opening is a layout effect so the opener is read before
+   * anything inside moves focus. Handing it back is a passive cleanup on
+   * purpose: a layout cleanup runs inside React’s commit, which then
+   * restores the closing panel’s focus and undoes it.
+   */
+  const openerRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    openerRef.current = document.activeElement as HTMLElement | null;
+    panelRef.current?.focus();
+  }, [open]);
   useEffect(() => {
-    if (open) panelRef.current?.focus();
+    if (!open) return;
+    return () => {
+      const opener = openerRef.current;
+      openerRef.current = null;
+      if (opener && opener !== document.body && document.contains(opener)) {
+        opener.focus({ preventScroll: true });
+      }
+    };
   }, [open]);
 
   const dialog = (
@@ -130,7 +156,7 @@ export default function ResponsiveDialog({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={tCommon("close")}
                 className="-me-1 -mt-1 flex h-9 w-9 flex-none items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
               >
                 <X className="h-4 w-4" aria-hidden="true" />

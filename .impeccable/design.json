@@ -783,5 +783,10 @@
       "Don't bring the book's voice into `/shop` (margin rule, ballpoint, scroll reveals); it takes the materials only.",
       "Don't use hard offset shadows, glows or rounded-pill sheets; paper is square-cut and casts soft shadows."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "4774c8ffc9604bcc603e01bdda2c192b8c28399443de442d9fbac654e94effb7"
   }
 }

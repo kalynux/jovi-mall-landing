@@ -126,7 +126,16 @@ export function MenuSheet({
         key={item.label}
         type="button"
         style={style}
-        onClick={() => {
+        onClick={(e) => {
+          // The dropdown row is about to unmount with focus on it, which drops
+          // focus to <body> — and a confirmation opened from the row (Sign out)
+          // then had nothing to hand focus back to. The trigger is the first
+          // button in the wrapper this dropdown hangs from. The sheet variant
+          // needs none of this: BottomSheet returns focus itself.
+          if (variant === "drop") {
+            const wrapper = (e.currentTarget.closest('[role="menu"]') as HTMLElement | null)?.parentElement;
+            wrapper?.querySelector<HTMLElement>(":scope > button")?.focus();
+          }
           onClose();
           item.onClick?.();
         }}

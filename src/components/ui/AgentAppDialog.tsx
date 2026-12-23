@@ -22,7 +22,7 @@
  * "coming soon" pill, never a link that 404s, and with both empty the APK is the
  * lead button again.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bike, Download, Loader2, Smartphone, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -131,12 +131,22 @@ export function AgentAppPanel({
     const apkLead = platform !== "ios";
     const iosLead = platform === "ios";
 
+    // Land focus on the lead download, like WhatsAppBotPanel does for its own
+    // action. In the role picker this panel replaces the card that was clicked,
+    // so without it focus fell to <body> behind the dialog. ModalShell reads
+    // its opener in a layout effect, before this runs, so closing still hands
+    // focus back to the button that opened the dialog.
+    const actionsRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        actionsRef.current?.querySelector<HTMLElement>("a[href], button:not([disabled])")?.focus();
+    }, []);
+
     return (
         <div className="p-6">
             {onClose && (
                 <button
                     onClick={onClose}
-                    className="absolute top-4 right-4 rounded-xl p-2 text-[var(--text-muted)] transition-all hover:bg-[var(--accent-light)] hover:text-[var(--text-primary)]"
+                    className="absolute top-4 end-4 rounded-xl p-2 text-[var(--text-muted)] transition-all hover:bg-[var(--accent-light)] hover:text-[var(--text-primary)]"
                     aria-label={t("close")}
                 >
                     <X className="h-4 w-4" />
@@ -152,7 +162,7 @@ export function AgentAppPanel({
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{t("body")}</p>
 
-            <div className="mt-6 flex flex-col gap-2.5">
+            <div ref={actionsRef} className="mt-6 flex flex-col gap-2.5">
                 {order.map((key) => {
                     if (key === "apk") {
                         // A served endpoint, never "coming soon". The response is

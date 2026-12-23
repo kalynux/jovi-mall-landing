@@ -16,21 +16,27 @@
  * whose comment describes code that no longer exists.
  */
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
+import { lockBodyScroll } from "@/lib/scroll-lock";
 import { useHydrated } from "@/lib/use-hydrated";
 
-/** Holds body scroll while `isOpen`, and restores it on close/unmount. */
+/**
+ * Holds body scroll while `isOpen`, and restores it on close/unmount.
+ *
+ * Counted with every other popup's lock (`lib/scroll-lock`), so one closing
+ * while another is still open no longer hands the page its scroll back early.
+ */
 export function useBodyScrollLock(isOpen: boolean) {
     useEffect(() => {
         if (!isOpen) return;
-        document.body.style.overflow = "hidden";
-        return () => {
-            document.body.style.overflow = "";
-        };
+        return lockBodyScroll();
     }, [isOpen]);
 }
+
+const FOCUSABLE =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface ModalShellProps {
     isOpen: boolean;
@@ -86,9 +92,40 @@ export default function ModalShell({
 
     // Escape — only for dismissible modals. Bound to the document so it works
     // whether or not focus made it inside the dialog.
+    //
+    // Tab is kept inside as well. The role picker swaps its whole body when a
+    // card is chosen, which unmounts the card that had focus and drops focus on
+    // <body>; the next Tab then walked the page *behind* an aria-modal dialog.
     useEffect(() => {
-        if (!isOpen || !onClose) return;
-        const handler = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+        if (!isOpen) return;
+        const handler = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                // Something inside already spent this Escape (a country list
+                // closing itself) — same rule as BottomSheet.
+                if (onClose && !e.defaultPrevented) onClose();
+                return;
+            }
+            if (e.key !== "Tab") return;
+            const panel = panelRef.current;
+            if (!panel) return;
+            const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+                (el) => el.offsetParent !== null
+            );
+            if (items.length === 0) return;
+            const first = items[0];
+            const last = items[items.length - 1];
+            const active = document.activeElement as HTMLElement | null;
+            if (!active || !panel.contains(active) || active === panel) {
+                e.preventDefault();
+                (e.shiftKey ? last : first).focus();
+            } else if (!e.shiftKey && active === last) {
+                e.preventDefault();
+                first.focus();
+            } else if (e.shiftKey && active === first) {
+                e.preventDefault();
+                last.focus();
+            }
+        };
         document.addEventListener("keydown", handler);
         return () => document.removeEventListener("keydown", handler);
     }, [isOpen, onClose]);
@@ -96,9 +133,33 @@ export default function ModalShell({
     useBodyScrollLock(isOpen);
 
     // Move focus into the dialog so screen readers announce the new context
-    // and the keyboard starts inside it rather than behind it.
+    // and the keyboard starts inside it rather than behind it — and hand it
+    // back to whatever opened it on the way out, or a keyboard user closing
+    // the role picker landed at the top of the document.
+    //
+    // Opening is a layout effect, so the opener is read before any child's own
+    // effect moves focus (AgentAppPanel and WhatsAppBotPanel focus their lead
+    // action; that choice then stands, rather than being overridden by the
+    // panel). Handing focus back is a passive effect on purpose: a layout
+    // cleanup runs inside React's commit, which then restores whatever was
+    // focused before the commit — the closing panel — and undoes it.
+    const openerRef = useRef<HTMLElement | null>(null);
+    useLayoutEffect(() => {
+        if (!isOpen) return;
+        openerRef.current = document.activeElement as HTMLElement | null;
+        panelRef.current?.focus();
+    }, [isOpen]);
     useEffect(() => {
-        if (isOpen) panelRef.current?.focus();
+        if (!isOpen) return;
+        return () => {
+            const opener = openerRef.current;
+            openerRef.current = null;
+            // `document.contains`: the opener may be gone (the navbar drawer's
+            // "Get started" unmounts with the drawer).
+            if (opener && opener !== document.body && document.contains(opener)) {
+                opener.focus({ preventScroll: true });
+            }
+        };
     }, [isOpen]);
 
     const backdropZ = layer === "top" ? "z-[110]" : "z-[100]";

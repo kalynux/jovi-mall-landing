@@ -380,3 +380,25 @@ html.dark .cb .cb-auth__sheet .btn-primary:hover { background: color-mix(in srgb
 @media (prefers-reduced-motion: reduce) {
   .cb .cb-auth__sheet, .cb .cb-auth__tab, .cb .cb-auth__strip { transition: none !important; }
 }
+
+
+/* ══ Sign-in code: waiting for it ════════════════════════════════════════
+   The guide itself is chat-guide.css;
+   `cb-guide-in` is defined there and always loaded with this form, because
+   CustomerMagicSignIn renders BotCodeGuide. */
+/* Back on the form, waiting for the code: the field is marked with the same
+   canary as the code in the picture, and a ballpoint note points at it. */
+.cb .cb-auth__sheet .cb-await[data-awaiting] input.peer {
+  border-color: var(--role-ink);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--canary) 80%, transparent);
+}
+.cb .cb-await__note {
+  margin-top: 0.4rem;
+  padding-inline-start: 0.25rem;
+  font-size: 1rem;
+  animation: cb-guide-in 0.42s var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb .cb-await__note { animation: none; }
+}

@@ -181,10 +181,15 @@ export default function CountrySelect({
         };
     }, [open, closePanel]);
 
-    // Move focus into the search box once the panel exists.
+    // Move focus into the search box once the panel exists. That is one render
+    // after `open`: the panel waits for `position`, which the layout effect
+    // above measures, so keyed on `open` alone this ran while the box was
+    // still unmounted and focus stayed on the trigger — typing to search did
+    // nothing until the box was clicked.
+    const placed = position !== null;
     useEffect(() => {
-        if (open) searchRef.current?.focus();
-    }, [open]);
+        if (open && placed) searchRef.current?.focus();
+    }, [open, placed]);
 
     // Keep the active option visible while arrowing through the list.
     useEffect(() => {

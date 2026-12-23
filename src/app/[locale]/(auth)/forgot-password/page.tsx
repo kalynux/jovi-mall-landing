@@ -6,16 +6,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalizedResolver } from "@/lib/auth/useLocalizedResolver";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  MessageCircle,
-  Send,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Loader2 } from "lucide-react";
 import AuthCard from "@/components/auth/AuthCard";
+import {
+  CommandRow,
+  FieldMock,
+  GuideActions,
+  GuideRow,
+  GuideStep,
+  GuideSteps,
+  ReplyLink,
+} from "@/components/auth/ChatGuide";
 import AuthFormField from "@/components/auth/AuthFormField";
 import { PhoneField } from "@/components/ui/phone";
 import { forgotPassword } from "@/lib/auth/auth.api";
@@ -28,6 +29,11 @@ import { BOT_COMMANDS, buildTelegramUrl, buildWhatsAppUrl } from "@/lib/constant
 import { formatInternational } from "@/lib/phone";
 
 type Step = "form" | "chat" | "sent";
+
+/** What the bot's reset link looks like in the guide; drawn, never followed. */
+const EXAMPLE_RESET_LINK = "wi-mall.com/reset-password?token=…";
+/** A new password, as a field shows one. */
+const PASSWORD_DOTS = "••••••••";
 
 /**
  * Get a password-reset link: from the bot for a phone number, from the API for
@@ -75,6 +81,8 @@ type Step = "form" | "chat" | "sent";
  */
 export default function ForgotPasswordPage() {
   const t = useTranslations("forgotPassword");
+  // The guide's shared words ("tap the link") live with the sign-in guide's.
+  const tAuth = useTranslations("auth");
   const [step, setStep] = useState<Step>("form");
   /** The E.164 number the chat step is about. Never sent anywhere. */
   const [chatPhone, setChatPhone] = useState<string | null>(null);
@@ -214,61 +222,57 @@ export default function ForgotPasswordPage() {
       </bdi>
     );
 
+    /**
+     * Drawn, not written (owner rule, 2026-12-23: guide, don't tell). The one
+     * fact people get wrong, which number to send from, is drawn as the
+     * sender line over the message rather than said in a note under a button.
+     * The full sentence stays for screen readers.
+     */
     return (
       <AuthCard title={t("chatTitle")}>
         <div className="flex flex-col gap-6">
-          <div
-            ref={stepBody}
-            tabIndex={-1}
-            className="flex flex-col items-center gap-4 text-center outline-none"
-          >
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-wa-soft">
-              <MessageCircle className="h-7 w-7 text-wa-dark" aria-hidden="true" />
-            </div>
-            <p className="text-sm text-[var(--text-secondary)]">
-              {t.rich("chatBody", {
+          <div ref={stepBody} tabIndex={-1} className="cb-guide outline-none">
+            <GuideSteps
+              srSummary={t.rich("chatBody", {
                 command: BOT_COMMANDS.password,
                 number: formatInternational(chatPhone),
                 code,
                 phone,
               })}
-            </p>
-          </div>
+            >
+              <GuideStep n={1}>
+                <CommandRow
+                  command={BOT_COMMANDS.password}
+                  from={formatInternational(chatPhone)}
+                  note={t("guideSendFrom")}
+                />
+              </GuideStep>
 
-          {/* One block per channel, each carrying the one fact that differs:
-              how that bot knows who is writing. */}
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <a
-                href={buildWhatsAppUrl(BOT_COMMANDS.password)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary flex w-full items-center justify-center gap-2"
-              >
-                <MessageCircle className="h-4 w-4 flex-none" aria-hidden="true" />
-                {t("chatWaCta")}
-                <ExternalLink className="h-3.5 w-3.5 flex-none opacity-70" aria-hidden="true" />
-              </a>
-              <p className="text-center text-xs text-[var(--text-muted)]">{t("chatWaNote")}</p>
-            </div>
+              {/* The bot's reply is one line: a link to set the new password
+                  (jovi-mall messaging-login dto, buildResetReply). */}
+              <GuideStep n={2}>
+                <GuideRow note={tAuth("customerGuideTapLink")}>
+                  <ReplyLink href={EXAMPLE_RESET_LINK} />
+                </GuideRow>
+              </GuideStep>
 
-            {telegramUrl && (
-              <div className="flex flex-col gap-2">
-                <a
-                  href={telegramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary flex w-full items-center justify-center gap-2"
-                >
-                  <Send className="h-4 w-4 flex-none" aria-hidden="true" />
-                  {t("chatTgCta")}
-                  <ExternalLink className="h-3.5 w-3.5 flex-none opacity-70" aria-hidden="true" />
-                </a>
-                <p className="text-center text-xs text-[var(--text-muted)]">
-                  {t.rich("chatTgNote", { command: BOT_COMMANDS.password, code })}
-                </p>
-              </div>
-            )}
+              <GuideStep n={3}>
+                <GuideRow note={t("guideNewPassword")}>
+                  <FieldMock action={<Check className="cb-guide__icon" />}>
+                    <span className="cb-guide__dots">{PASSWORD_DOTS}</span>
+                  </FieldMock>
+                </GuideRow>
+              </GuideStep>
+            </GuideSteps>
+
+            <GuideActions
+              command={BOT_COMMANDS.password}
+              waUrl={buildWhatsAppUrl(BOT_COMMANDS.password)}
+              telegramUrl={telegramUrl}
+              waLabel={t("chatWaCta")}
+              tgLabel={t("chatTgCta")}
+              tgNote={t("chatTgShare")}
+            />
           </div>
 
           <div className="flex flex-col items-center gap-3">

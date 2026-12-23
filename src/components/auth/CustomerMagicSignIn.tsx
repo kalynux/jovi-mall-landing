@@ -26,12 +26,19 @@
  * code in the other app and only wants somewhere to type it. So the form is the
  * screen now, and getting a fresh code is an action *on the code field*: the
  * "Get code" pill inside it opens the two bot links, one row, one instruction.
+ *
+ * ── Guide, don't tell (owner, 2026-12-23) ───────────────────────────────────
+ *
+ * The dialog draws the round trip instead of describing it (BotCodeGuide), and
+ * the form picks the user up when they come back from the bot: the code field
+ * is marked and focused, the pill becomes Paste, and pasting the bot's whole
+ * message keeps only the code. Nobody has to remember where the code goes.
  */
-import { useState } from "react";
+import { useCallback, useEffect, useState, type ClipboardEvent } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalizedResolver } from "@/lib/auth/useLocalizedResolver";
-import { MessageCircle, Send, ExternalLink, Loader2, ArrowRight } from "lucide-react";
+import { Loader2, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   MagicCodeSchema,
@@ -42,6 +49,10 @@ import { magicCodeSignIn } from "@/lib/auth/auth.api";
 import { mapApiErrors, parseRootType } from "@/lib/auth/form-errors";
 import { BOT_COMMANDS, buildTelegramUrl, buildWhatsAppUrl } from "@/lib/constants";
 import ResponsiveDialog from "@/components/ui/ResponsiveDialog";
+import { useHydrated } from "@/lib/use-hydrated";
+import { extractSignInCode, looksLikeMessage } from "@/lib/auth/sign-in-code";
+import { cn } from "@/lib/utils";
+import BotCodeGuide from "./BotCodeGuide";
 import AuthFormField from "./AuthFormField";
 import IdentifierTypeToggle from "./IdentifierTypeToggle";
 import { GlobalError } from "./GlobalError";
@@ -83,6 +94,7 @@ export default function CustomerMagicSignIn({
     clearErrors,
     setValue,
     watch,
+    setFocus,
     control,
     formState: { errors, isSubmitting },
   } = useForm<MagicCodeFormValues>({
@@ -91,6 +103,76 @@ export default function CustomerMagicSignIn({
   });
 
   const identifierType = watch("identifier_type");
+  const codeValue = watch("code");
+
+  /**
+   * Waiting for the code: they have left for the bot and the field is still
+   * empty. This is the state the form guides from.
+   */
+  const awaitingCode = codeSent && !codeValue;
+
+  // Clipboard reads exist only in a browser, and not in every one (Firefox
+  // keeps readText from pages). Without it the pill stays "Get code".
+  const hydrated = useHydrated();
+  const canReadClipboard =
+    hydrated && typeof navigator !== "undefined" && !!navigator.clipboard?.readText;
+
+  /** Put a code in the field as if typed, clearing the errors typing clears. */
+  const fillCode = useCallback(
+    (code: string) => {
+      setValue("code", code, { shouldDirty: true });
+      clearErrors(["code", "root"] as never);
+    },
+    [setValue, clearErrors]
+  );
+
+  /**
+   * Coming back from WhatsApp or Telegram is the moment to point at the field.
+   * Focus only on return, never while leaving: focusing first would raise the
+   * phone keyboard over the very button they were about to tap.
+   */
+  useEffect(() => {
+    if (!awaitingCode) return;
+    const onReturn = () => {
+      if (document.visibilityState === "visible") setFocus("code");
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [awaitingCode, setFocus]);
+
+  /** Paste: the clipboard's code, or failing that, the field and the keyboard. */
+  const pasteCode = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      const code = looksLikeMessage(text) ? extractSignInCode(text) : text.trim();
+      if (code) {
+        fillCode(code);
+        return;
+      }
+    } catch {
+      // Refused or unsupported: the system paste in the field still works.
+    }
+    setFocus("code");
+  };
+
+  /** Pasting the whole bot message into the field keeps only the code. */
+  const onCodePaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData("text");
+    if (!looksLikeMessage(text)) return;
+    const code = extractSignInCode(text);
+    if (!code) return;
+    e.preventDefault();
+    fillCode(code);
+  };
+
+  const leaveForBot = () => {
+    setCodeSent(true);
+    setHelpOpen(false);
+  };
 
   const clearIdentifierErrors = () => {
     clearErrors("identifier");
@@ -124,7 +206,7 @@ export default function CustomerMagicSignIn({
   const botCommandLine = t.rich("customerGetCodeBody", {
     command: BOT_COMMANDS.login,
     code: (chunks) => (
-      <code className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+      <code dir="ltr" className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--text-primary)]">
         {chunks}
       </code>
     ),
@@ -186,6 +268,7 @@ export default function CustomerMagicSignIn({
         {/* The code field carries its own way of obtaining a code. The hint
             tooltip that used to sit at this edge is gone with it — the pill
             needs the room, and what the hint said now lives in the dialog. */}
+        <div className="cb-await" data-awaiting={awaitingCode || undefined}>
         <AuthFormField
           variant="floating"
           label={t("customerCodeLabel")}
@@ -198,16 +281,29 @@ export default function CustomerMagicSignIn({
           required
           maxLength={32}
           className="font-mono tracking-[0.18em]"
-          trailingAction={{
-            label: t("customerGetCode"),
-            onClick: () => setHelpOpen(true),
-            expanded: helpOpen,
-          }}
+          trailingAction={
+            awaitingCode && canReadClipboard
+              ? { label: t("customerPasteCode"), onClick: pasteCode }
+              : {
+                  label: t("customerGetCode"),
+                  onClick: () => setHelpOpen(true),
+                  expanded: helpOpen,
+                }
+          }
+          onPaste={onCodePaste}
           {...register("code", {
             onChange: () => clearErrors(["code", "root"] as never),
           })}
           error={errors.code?.message}
         />
+          {/* The handwritten pointer: the same voice as the dialog's notes, so
+              the last step of the picture lands on the real field. */}
+          {awaitingCode && (
+            <p className="cb-await__note cb-pen" aria-live="polite">
+              {t("customerAwaitingNote")}
+            </p>
+          )}
+        </div>
 
         <GlobalError
           message={errors.root?.message}
@@ -230,8 +326,18 @@ export default function CustomerMagicSignIn({
             most likely next problem is a code that has already aged out, and
             the remedy is another `/login`, never a retry of the same one. */}
         {codeSent && (
-          <p className="text-center text-xs text-[var(--text-muted)]">
-            {t("customerCodeExpiryNote")}
+          <p className="text-center text-xs leading-relaxed text-[var(--text-muted)]">
+            {t("customerCodeExpiryNote")}{" "}
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className={cn(
+                "font-semibold text-[var(--text-primary)] underline underline-offset-2",
+                "hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              )}
+            >
+              {t("customerGetNewCode")}
+            </button>
           </p>
         )}
       </form>
@@ -247,49 +353,25 @@ export default function CustomerMagicSignIn({
       )}
 
       {/* ── "Get code" ──────────────────────────────────────────────────────
-          One instruction, two ways to carry it out, side by side. The dialog
-          deliberately does not narrate what comes back: the bot's reply is the
-          next thing on their screen, and describing it here would be telling
-          someone what they are about to read. */}
+          The round trip drawn as a three-line chat, so it is understood by
+          looking (BotCodeGuide). It shows the bot's reply now: the owner asked
+          for a popup that guides rather than tells, and the reply is the one
+          step people could not picture. The panel is a sheet of the book
+          (`cb cb-modal`) because it portals out of the page's `.cb`. */}
       <ResponsiveDialog
         open={helpOpen}
         onClose={() => setHelpOpen(false)}
         title={t("customerGetCodeTitle")}
-        description={botCommandLine}
+        className="cb cb-modal sm:max-w-[27rem]"
       >
-        <div className="flex flex-row gap-2">
-          <a
-            href={waUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => {
-              setCodeSent(true);
-              setHelpOpen(false);
-            }}
-            className="btn-primary flex flex-1 items-center justify-center gap-1.5 px-2 text-sm"
-          >
-            <MessageCircle className="h-4 w-4 flex-none" aria-hidden="true" />
-            {t("customerSignInWaCta")}
-            <ExternalLink className="h-3 w-3 flex-none opacity-70" aria-hidden="true" />
-          </a>
-
-          {telegramUrl && (
-            <a
-              href={telegramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => {
-                setCodeSent(true);
-                setHelpOpen(false);
-              }}
-              className="btn-secondary flex flex-1 items-center justify-center gap-1.5 px-2 text-sm"
-            >
-              <Send className="h-4 w-4 flex-none" aria-hidden="true" />
-              {t("customerSignInTgCta")}
-              <ExternalLink className="h-3 w-3 flex-none opacity-70" aria-hidden="true" />
-            </a>
-          )}
-        </div>
+        <BotCodeGuide
+          command={BOT_COMMANDS.login}
+          exampleCode={t("customerCodePlaceholder")}
+          srSummary={botCommandLine}
+          waUrl={waUrl}
+          telegramUrl={telegramUrl}
+          onLeave={leaveForBot}
+        />
       </ResponsiveDialog>
     </div>
   );

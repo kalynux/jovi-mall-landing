@@ -207,15 +207,17 @@ export default function RoleSelectorModal({ isOpen, onClose }: RoleSelectorModal
   let body: ReactNode;
 
   if (view === "agent-app") {
+    // `pt-8` clears the back arrow: the panel's own icon sits where the arrow
+    // does, and without the offset the two were drawn on top of each other.
     body = (
-      <>
+      <div className="pt-8">
         {back}
         <AgentAppPanel cta={agentCta} titleId="role-modal-title" onClose={handleClose} />
-      </>
+      </div>
     );
   } else if (view === "customer-wa") {
     body = (
-      <div className="p-4 pt-14">
+      <div className="px-5 pb-6 pt-16 sm:px-6">
         {back}
         <button
           onClick={handleClose}
@@ -224,7 +226,9 @@ export default function RoleSelectorModal({ isOpen, onClose }: RoleSelectorModal
         >
           <X className="h-4 w-4" />
         </button>
-        <h2 id="role-modal-title" className="sr-only">
+        {/* Visible now: the guide below is a picture, and the picture needs
+            its caption ("I want to shop") to say what it is a picture of. */}
+        <h2 id="role-modal-title" className="cb-display cb-modal__title mb-5">
           {t("roles.customer.headline")}
         </h2>
         <WhatsAppBotPanel />

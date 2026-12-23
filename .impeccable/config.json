@@ -37,5 +37,6 @@
         "reason": "Arabic fallback stack (Segoe UI, Tahoma, Arabic Typesetting), same as globals.css :lang(ar); Archivo/Kalam carry no Arabic glyphs; documented under the Arabic rule in DESIGN.md"
       }
     ]
-  }
+  },
+  "buildPath": "code"
 }

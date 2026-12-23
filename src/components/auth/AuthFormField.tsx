@@ -35,7 +35,11 @@ interface AuthFormFieldProps
   trailingAction?: {
     label: string;
     onClick: () => void;
-    /** Reflected as aria-expanded when the action opens a dialog. */
+    /**
+     * Reflected as aria-expanded when the action opens a dialog. Leave it out
+     * for an action that acts in place (Paste), so the button does not claim
+     * to open a popup.
+     */
     expanded?: boolean;
   };
 }
@@ -164,7 +168,7 @@ const AuthFormField = forwardRef<HTMLInputElement, AuthFormFieldProps>(
                 type="button"
                 onClick={trailingAction.onClick}
                 aria-controls={fieldId}
-                aria-haspopup="dialog"
+                aria-haspopup={trailingAction.expanded === undefined ? undefined : "dialog"}
                 aria-expanded={trailingAction.expanded}
                 className={cn(
                   "absolute end-2 top-1/2 -translate-y-1/2 rounded-xl px-3 py-1.5",
