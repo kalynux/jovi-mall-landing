@@ -25,6 +25,7 @@
  * read. See catalog.md decision 3.
  */
 import type { ListMeta } from "@/lib/api/client";
+import type { CartPriceSource, RepeatOf } from "./customer.types";
 
 export type { ListMeta };
 
@@ -586,6 +587,13 @@ export interface CartLine {
    * `ServerCartItem.negotiatedUnitPrice`.
    */
   negotiated?: boolean;
+  /**
+   * `"repeat"` when `price` is what this customer paid last time. A label like
+   * `negotiated`, and like it only ever set from a server line — it is never
+   * written to localStorage, so every read decides again.
+   */
+  priceSource?: CartPriceSource;
+  repeatOf?: RepeatOf;
 }
 
 /** `null` on an empty cart — the type is only known once something is in it. */

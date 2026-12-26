@@ -39,6 +39,7 @@ type DomainPrefix =
     | 'REVIEW'        // reviews & ratings — products AND deliveries
     | 'SYSTEM'        // operations surface: maintenance mode, cache controls
     | 'APP'           // first-party mobile app distribution (the agent APK download)
+    | 'TEAM'          // team accounts — staff of a vendor or agency business
     | 'INTERNAL'      // INTERNAL_SERVER_ERROR
     | 'NOT'           // NOT_FOUND — router-level only
     | 'REQUEST'       // body-parser rejections — global handler only (Phase 16)
@@ -53,6 +54,8 @@ type DomainPrefix =
     | 'CAMPAY'
     | 'CINETPAY'
     | 'FAPSHI'
+    | 'NOVASEND'
+    | 'PAWAPAY'
     | 'VALIDATION';   // VALIDATION_ERROR — ZodError catch in global handler only
 
 // Compile-time check: every key must start with a known domain prefix.
@@ -150,6 +153,12 @@ export const ERROR_CODES = Object.freeze({
      * the same person's customer account working. Raised by `requireAuth` and `login`.
      */
     AUTH_VENDOR_SUSPENDED: 'AUTH_VENDOR_SUSPENDED',
+    /**
+     * 403 — a vendor route declared for the other vendor kind (`requireVendorKind`,
+     * SERVICE-LISTINGS-PLAN § C-1): a provider calling a seller-only router, or a seller
+     * calling the listings / leads routers. `details.required` names the kind.
+     */
+    AUTH_VENDOR_KIND_FORBIDDEN: 'AUTH_VENDOR_KIND_FORBIDDEN',
 
     /**
      * The account was CLOSED by the person who owned it (ADR-A02 D-1).
@@ -169,6 +178,17 @@ export const ERROR_CODES = Object.freeze({
      * earlier meets.
      */
     AUTH_ACCOUNT_CLOSED: 'AUTH_ACCOUNT_CLOSED',
+
+    /**
+     * The token names a ROLE that has been closed (ADR-A10) — the person may still hold others.
+     *
+     * One axis down from `AUTH_ACCOUNT_CLOSED`, which is the whole account. Raised by
+     * `requireAuth` (the role entity carries `closed_at`) and by the refresh rotation (the
+     * role is no longer in `users.roles`), so a session opened as the closed role ends within
+     * one request rather than living out its 30-day refresh cookie. A client should sign the
+     * person out of THAT role and offer the others; re-authenticating as it will not help.
+     */
+    AUTH_ROLE_CLOSED: 'AUTH_ROLE_CLOSED',
 
     // ── PAYMENT ───────────────────────────────────────────────────────────────
     PAYMENT_ORDER_NOT_FOUND: 'PAYMENT_ORDER_NOT_FOUND',
@@ -221,6 +241,19 @@ export const ERROR_CODES = Object.freeze({
      */
     PAYMENT_PAYER_NUMBER_REQUIRED: 'PAYMENT_PAYER_NUMBER_REQUIRED',
     PAYMENT_ORDER_IS_COD: 'PAYMENT_ORDER_IS_COD',
+    // ── Partial payment (2026-11-01): part online now, the rest in cash at the door ──
+    // Checkout refused. `details.reason` is one of `PARTIAL_PAYMENT_UNAVAILABLE_REASONS`. // 422
+    PARTIAL_PAYMENT_NOT_AVAILABLE: 'PARTIAL_PAYMENT_NOT_AVAILABLE',
+    // Paying a partial order with no amount. `details`: `{ minimum, maximum }`.          // 422
+    PARTIAL_PAYMENT_AMOUNT_REQUIRED: 'PARTIAL_PAYMENT_AMOUNT_REQUIRED',
+    // The amount is outside the order's limits. `details`: `{ minimum, maximum, requested }`. // 422
+    PARTIAL_PAYMENT_AMOUNT_OUT_OF_RANGE: 'PARTIAL_PAYMENT_AMOUNT_OUT_OF_RANGE',
+    // An `amount` was sent for an order that is not partial.                             // 422
+    PARTIAL_PAYMENT_NOT_APPLICABLE: 'PARTIAL_PAYMENT_NOT_APPLICABLE',
+    // Approving a returned parcel's refund before an administrator said whose fault it was. // 422
+    REFUND_PARTIAL_RETURN_FAULT_REQUIRED: 'REFUND_PARTIAL_RETURN_FAULT_REQUIRED',
+    // Setting a fault on a refund that is not a returned parcel's, or no longer awaiting approval. // 422
+    REFUND_PARTIAL_RETURN_NOT_APPLICABLE: 'REFUND_PARTIAL_RETURN_NOT_APPLICABLE',
     STRIPE_WEBHOOK_SIGNATURE_INVALID: 'STRIPE_WEBHOOK_SIGNATURE_INVALID',
     /**
      * A mobile-money charge could not be routed to MTN or Orange.
@@ -248,6 +281,23 @@ export const ERROR_CODES = Object.freeze({
     PAYMENT_SETTINGS_INVALID: 'PAYMENT_SETTINGS_INVALID',
     /** 409. `expectedVersion` is not the stored `version`: reload and retry. */
     PAYMENT_SETTINGS_VERSION_CONFLICT: 'PAYMENT_SETTINGS_VERSION_CONFLICT',
+    /**
+     * 422. The active aggregator needs a payment code obtained BEFORE the charge
+     * (`flow: 'CODE_FIRST'`, NovaSend Orange Money) and none was sent. `{ provider, ussd, spent: false }`:
+     * tell the customer to dial `ussd`, then resend with `paymentCode`. Raised before any write.
+     */
+    PAYMENT_CODE_REQUIRED: 'PAYMENT_CODE_REQUIRED',
+    /**
+     * 422. The provider refused the payment code (wrong, expired or already used). `{ provider, ussd }`.
+     * Nothing was charged: get a fresh code and pay again.
+     */
+    PAYMENT_CODE_REJECTED: 'PAYMENT_CODE_REJECTED',
+    /**
+     * 422. The amount is outside what the active aggregator accepts for this provider
+     * (NovaSend Cameroon: 200–500,000 XAF). `{ provider, amount, min, max, spent: false }`.
+     * Raised before any write; there is no automatic failover (ADR-A08 manual failover).
+     */
+    PAYMENT_AMOUNT_OUT_OF_RANGE: 'PAYMENT_AMOUNT_OUT_OF_RANGE',
     /**
      * A currency with a minor unit was sent to a mobile-money gateway.
      *
@@ -316,6 +366,10 @@ export const ERROR_CODES = Object.freeze({
     CINETPAY_UNREACHABLE: 'CINETPAY_UNREACHABLE',
     FAPSHI_REQUEST_FAILED: 'FAPSHI_REQUEST_FAILED',
     FAPSHI_UNREACHABLE: 'FAPSHI_UNREACHABLE',
+    NOVASEND_REQUEST_FAILED: 'NOVASEND_REQUEST_FAILED',
+    NOVASEND_UNREACHABLE: 'NOVASEND_UNREACHABLE',
+    PAWAPAY_REQUEST_FAILED: 'PAWAPAY_REQUEST_FAILED',
+    PAWAPAY_UNREACHABLE: 'PAWAPAY_UNREACHABLE',
 
     // ── REFUND ────────────────────────────────────────────────────────────────
     REFUND_NOT_ELIGIBLE: 'REFUND_NOT_ELIGIBLE',
@@ -341,6 +395,44 @@ export const ERROR_CODES = Object.freeze({
      * saying so. The override is available; it has to be deliberate and reasoned.
      */
     REFUND_POLICY_OVERRIDE_REQUIRED: 'REFUND_POLICY_OVERRIDE_REQUIRED',
+    // ── REFUND REQUESTS (REFUND-FLOW-PLAN § 11.7) ────────────────────────────
+    /** A typed destination number without the picture of the customer's message giving it (R-7). 422. */
+    REFUND_DESTINATION_PROOF_REQUIRED: 'REFUND_DESTINATION_PROOF_REQUIRED',
+    /** A typed destination may not be approved by the administrator who typed it (R-7). 409. */
+    REFUND_SECOND_APPROVER_REQUIRED: 'REFUND_SECOND_APPROVER_REQUIRED',
+    REFUND_REQUEST_NOT_FOUND: 'REFUND_REQUEST_NOT_FOUND',
+    /** The request is not in a status that permits this verb (e.g. `sending → rejected`). 409. */
+    REFUND_REQUEST_STATUS_CONFLICT: 'REFUND_REQUEST_STATUS_CONFLICT',
+    /** One open refund request per source (`refund_one_open_per_source`). 409. */
+    REFUND_ALREADY_OPEN: 'REFUND_ALREADY_OPEN',
+    /** No number to send to: no stored payer number and none typed. 422. */
+    REFUND_NO_DESTINATION: 'REFUND_NO_DESTINATION',
+    /** The active payout gateway cannot send on this deployment — settle externally instead. 422. */
+    REFUND_PAYOUT_UNAVAILABLE: 'REFUND_PAYOUT_UNAVAILABLE',
+    /** The payout gateway's float is short; the request stays `approved`. 409. */
+    REFUND_INSUFFICIENT_GATEWAY_BALANCE: 'REFUND_INSUFFICIENT_GATEWAY_BALANCE',
+    /** A refund paid outside the platform needs its picture proof (R-7b). 422. */
+    REFUND_EXTERNAL_PROOF_REQUIRED: 'REFUND_EXTERNAL_PROOF_REQUIRED',
+    /** A parcel named as delivered at fault is not this order's, or the source has no parcels (2026-10-22). 422. */
+    REFUND_DELIVERY_FAULT_INVALID: 'REFUND_DELIVERY_FAULT_INVALID',
+    /** Damage claims on an agency (owner F-8, 2026-10-22). */
+    AGENCY_CLAIM_NOT_FOUND: 'AGENCY_CLAIM_NOT_FOUND',
+    /** One damage claim per parcel. 409. */
+    AGENCY_CLAIM_EXISTS: 'AGENCY_CLAIM_EXISTS',
+    /** The problem was raised outside the agency's own window (its damage-claim deadline). 422. */
+    AGENCY_CLAIM_OUTSIDE_WINDOW: 'AGENCY_CLAIM_OUTSIDE_WINDOW',
+    /** More than the agency's max refund per item × the damaged items. 422. */
+    AGENCY_CLAIM_EXCEEDS_CAP: 'AGENCY_CLAIM_EXCEEDS_CAP',
+    /** The parcel cannot carry a claim: not delivered, no agency, or the agency allows nothing per item. 422. */
+    AGENCY_CLAIM_NOT_ELIGIBLE: 'AGENCY_CLAIM_NOT_ELIGIBLE',
+    /** Boot wiring: `registerRefundPorts` was never called. Never skipped silently. 500. */
+    REFUND_PORT_NOT_REGISTERED: 'REFUND_PORT_NOT_REGISTERED',
+    /**
+     * The LEGACY admin refund route (`POST /api/internal/admin/orders/:orderId/refund`) refuses a
+     * refund of 2,000,000 or more: the four-eyes approval lives on the refund queue
+     * (`/api/internal/admin/refunds`), and this route creates AND approves in one call. 422.
+     */
+    REFUND_USE_REFUND_QUEUE: 'REFUND_USE_REFUND_QUEUE',
 
     // ── TICKET ────────────────────────────────────────────────────────────────
     TICKET_NOT_FOUND: 'TICKET_NOT_FOUND',
@@ -352,6 +444,7 @@ export const ERROR_CODES = Object.freeze({
     TICKET_GENERAL_UPDATE_FAILED: 'TICKET_GENERAL_UPDATE_FAILED',
     TICKET_ACCESS_DENIED: 'TICKET_ACCESS_DENIED',
     TICKET_FOLLOWER_LIMIT_EXCEEDED: 'TICKET_FOLLOWER_LIMIT_EXCEEDED',
+    TICKET_FOLLOWER_ROLE_MISMATCH: 'TICKET_FOLLOWER_ROLE_MISMATCH',
     TICKET_ATTACHMENT_LIMIT_EXCEEDED: 'TICKET_ATTACHMENT_LIMIT_EXCEEDED',
     TICKET_ATTACHMENT_MISSING: 'TICKET_ATTACHMENT_MISSING',
     TICKET_PRIORITY_LOCKED: 'TICKET_PRIORITY_LOCKED',
@@ -695,6 +788,7 @@ export const ERROR_CODES = Object.freeze({
     GOOGLE_NO_ACCESS_TOKEN: 'GOOGLE_NO_ACCESS_TOKEN',
     GOOGLE_NO_REFRESH_TOKEN: 'GOOGLE_NO_REFRESH_TOKEN',
     GOOGLE_CALENDAR_NOT_CONNECTED: 'GOOGLE_CALENDAR_NOT_CONNECTED',
+    GOOGLE_CALENDAR_SCOPE_NOT_GRANTED: 'GOOGLE_CALENDAR_SCOPE_NOT_GRANTED',
     GOOGLE_EVENT_MISSING_ID: 'GOOGLE_EVENT_MISSING_ID',
     GOOGLE_EVENT_MISSING_DATETIME: 'GOOGLE_EVENT_MISSING_DATETIME',
     GOOGLE_TOKEN_ENCRYPTION_KEY_MISSING: 'GOOGLE_TOKEN_ENCRYPTION_KEY_MISSING',
@@ -902,6 +996,9 @@ export const ERROR_CODES = Object.freeze({
     // AUTHENTICATION template is not approved on the WABA — which is the current
     // state of this deployment, measured 2026-09-14.
     PHONE_VERIFICATION_DELIVERY_FAILED: 'PHONE_VERIFICATION_DELIVERY_FAILED',
+    // An onboarding step (or a provider's listing submission) before the WhatsApp number is
+    // confirmed. The remedy is POST /api/me/phone/verify/request, then /confirm.
+    ONBOARDING_PHONE_UNVERIFIED: 'ONBOARDING_PHONE_UNVERIFIED',
 
     // ── MAIL ──────────────────────────────────────────────────────────────────
     MAIL_TEMPLATE_NOT_FOUND: 'MAIL_TEMPLATE_NOT_FOUND',
@@ -966,6 +1063,8 @@ export const ERROR_CODES = Object.freeze({
     CATALOG_PRODUCT_SERVICE_NO_DURATION: 'CATALOG_PRODUCT_SERVICE_NO_DURATION',
     CATALOG_PRODUCT_SERVICE_NO_CAPACITY: 'CATALOG_PRODUCT_SERVICE_NO_CAPACITY',
     CATALOG_PRODUCT_SERVICE_NO_AVAILABILITY: 'CATALOG_PRODUCT_SERVICE_NO_AVAILABILITY',
+    /** The service is set to happen at a vendor address that is no longer on the vendor's profile. */
+    CATALOG_PRODUCT_SERVICE_LOCATION_ADDRESS_MISSING: 'CATALOG_PRODUCT_SERVICE_LOCATION_ADDRESS_MISSING',
     CATALOG_PRODUCT_VARIANT_ZERO_PRICE: 'CATALOG_PRODUCT_VARIANT_ZERO_PRICE',
     CATALOG_PRODUCT_NOT_DIGITAL: 'CATALOG_PRODUCT_NOT_DIGITAL',
     CATALOG_PRODUCT_NO_DIGITAL_CONFIG: 'CATALOG_PRODUCT_NO_DIGITAL_CONFIG',
@@ -991,6 +1090,10 @@ export const ERROR_CODES = Object.freeze({
     // refuse it, and the simple endpoints refuse an advanced product.
     CATALOG_PRODUCT_SIMPLE_MODE_LOCKED: 'CATALOG_PRODUCT_SIMPLE_MODE_LOCKED',
     CATALOG_PRODUCT_NOT_SIMPLE_MODE: 'CATALOG_PRODUCT_NOT_SIMPLE_MODE',
+    // Permanent deletion refused (422). `details.blockers[]` carries EVERY reason, each with
+    // a vendor-facing `message` — see `product-permanent-delete.rule.ts`. A product must be
+    // archived and never ordered, booked, downloaded or reviewed.
+    CATALOG_PRODUCT_DELETE_BLOCKED: 'CATALOG_PRODUCT_DELETE_BLOCKED',
     // Variants
     CATALOG_VARIANT_NOT_FOUND: 'CATALOG_VARIANT_NOT_FOUND',
     CATALOG_VARIANT_ACCESS_DENIED: 'CATALOG_VARIANT_ACCESS_DENIED',
@@ -1057,6 +1160,16 @@ export const ERROR_CODES = Object.freeze({
      * re-check" and reopens the negotiation.
      */
     NEGOTIATION_LOCK_WINDOW_MOVED: 'NEGOTIATION_LOCK_WINDOW_MOVED',
+    /**
+     * A basket line priced at the customer's previous price (REPEAT-PURCHASE-PRICE-PLAN D-2)
+     * no longer qualifies at checkout: the vendor raised their minimum, the earlier order was
+     * cancelled or refunded, or the 14 days ran out. Raised ONLY inside the order transaction
+     * (`OrderService.resolveRepeatLines`), at 409 — the state moved under the customer, like
+     * `NEGOTIATION_LOCK_WINDOW_MOVED`. Client-safe; `details` = `{ variantId, previousPrice,
+     * currentPrice }`. The line is re-priced after the abort, so the next cart read shows the
+     * number before the customer tries again (D-5) — checkout never silently charges it.
+     */
+    REPEAT_PRICE_NO_LONGER_AVAILABLE: 'REPEAT_PRICE_NO_LONGER_AVAILABLE',
 
     /**
      * The gate's refusals (BARGAINING-AGENT-PLAN D-3). All 422: each is a business
@@ -1412,6 +1525,49 @@ export const ERROR_CODES = Object.freeze({
      * progress" without a second call.
      */
     ACCOUNT_CLOSURE_ORDERS_IN_FLIGHT: 'ACCOUNT_CLOSURE_ORDERS_IN_FLIGHT',
+    /** The account's referral wallet still holds or owes money. */
+    ACCOUNT_CLOSURE_REFERRAL_BALANCE: 'ACCOUNT_CLOSURE_REFERRAL_BALANCE',
+
+    // ── REFERRAL PROGRAM (REFERRAL-PROGRAM-PLAN) ─────────────────────────────
+    /** The program is switched off: nobody may apply. */
+    REFERRAL_PROGRAM_DISABLED: 'REFERRAL_PROGRAM_DISABLED',
+    /** This person already has an application or a partnership. `details.status`. */
+    REFERRAL_ALREADY_APPLIED: 'REFERRAL_ALREADY_APPLIED',
+    /** Rejected or terminated, and no administrator has allowed a new application (owner R-9). */
+    REFERRAL_REAPPLY_NOT_ALLOWED: 'REFERRAL_REAPPLY_NOT_ALLOWED',
+    REFERRAL_PARTNER_NOT_FOUND: 'REFERRAL_PARTNER_NOT_FOUND',
+    /** That verb cannot run from the partner's current status. `details.status`. */
+    REFERRAL_PARTNER_STATUS_CONFLICT: 'REFERRAL_PARTNER_STATUS_CONFLICT',
+    /** Suspended or terminated: nothing may be withdrawn until an administrator decides (owner R-9). */
+    REFERRAL_BALANCE_FROZEN: 'REFERRAL_BALANCE_FROZEN',
+    /** There is no frozen balance to release, or it was already released. */
+    REFERRAL_BALANCE_NOT_FROZEN: 'REFERRAL_BALANCE_NOT_FROZEN',
+    /** A role on this account holds the destination; it is edited on that role's page. `details.source`. */
+    REFERRAL_PAYOUT_METHOD_MANAGED_ELSEWHERE: 'REFERRAL_PAYOUT_METHOD_MANAGED_ELSEWHERE',
+
+    // ── ROLE CLOSURE (administrator-requested, user-confirmed — ADR-A10) ─────
+    /** No pending closure request for this user + role (or for the caller's current role). */
+    ROLE_CLOSURE_REQUEST_NOT_FOUND: 'ROLE_CLOSURE_REQUEST_NOT_FOUND',
+    /**
+     * A closure request for this user + role is already waiting on the user. One at a time —
+     * a partial unique index enforces it, this is its readable face. `details.requestId`.
+     */
+    ROLE_CLOSURE_ALREADY_PENDING: 'ROLE_CLOSURE_ALREADY_PENDING',
+    /** The user does not hold the role named (or it is `admin`, which is not closable here). */
+    ROLE_CLOSURE_ROLE_NOT_HELD: 'ROLE_CLOSURE_ROLE_NOT_HELD',
+    /**
+     * Live work or money is attached to the role, so it cannot close yet (owner decision O-2).
+     * `details.blockers` is the itemised list — `[{ code, count, amount? }]` — evaluated at
+     * request time AND again at confirm, because seven days is long enough for a new order.
+     */
+    ROLE_CLOSURE_BLOCKED: 'ROLE_CLOSURE_BLOCKED',
+    /** The request passed its 7-day expiry before the user answered. Ask again. */
+    ROLE_CLOSURE_REQUEST_EXPIRED: 'ROLE_CLOSURE_REQUEST_EXPIRED',
+    /**
+     * The role was closed, and a verb tried to bring it back — reinstate, reactivate, a status
+     * write, or `addRole`. Closure is irreversible: the identifiers are gone, not archived.
+     */
+    ROLE_CLOSED: 'ROLE_CLOSED',
 
     // ── CONTACT CHANGE (self-service, `/api/me/{email,phone}`) ────────────────
     /**
@@ -1589,6 +1745,34 @@ export const ERROR_CODES = Object.freeze({
     STOCK_REQUEST_STALE: 'STOCK_REQUEST_STALE',
     STOCK_REQUEST_NO_CHANGE: 'STOCK_REQUEST_NO_CHANGE',
 
+    // ── AI LISTING COPY (`POST /api/vendor/ai/listing-copy`) ──────────────────
+    // A chosen photo is not this vendor's, not an image, deleted, or unreadable.
+    // `details.fileId`. Checked BEFORE the charge, so nothing was debited.          // 422
+    AI_COPY_IMAGE_INVALID: 'AI_COPY_IMAGE_INVALID',
+    // Switched off (`AI_COPY_ENABLED=false`) or the n8n workflow could not be
+    // reached. Everything was refunded.                                            // 503
+    AI_COPY_UNAVAILABLE: 'AI_COPY_UNAVAILABLE',
+    // The model answered and nothing it wrote was usable, or it timed out.
+    // Everything was refunded.                                                     // 502
+    AI_COPY_FAILED: 'AI_COPY_FAILED',
+
+    // ── PRODUCT CATEGORIES (one marketplace list, 1–5 per product) ────────────
+    // Each is raised at exactly ONE status (test:errors' census).
+    // A new name looks like an existing category and `confirmNew` was not sent.
+    // `details.conflicts[] = { name, suggestions[] }`. Nothing was written.        // 422
+    CATEGORY_SIMILAR_EXISTS: 'CATEGORY_SIMILAR_EXISTS',
+    // Empty after clean-up, longer than 60, or no letter/digit. `details.name`.    // 400
+    CATEGORY_NAME_INVALID: 'CATEGORY_NAME_INVALID',
+    // An `{ id }` (or an admin route's `:id`) that is not a live category.         // 404
+    CATEGORY_NOT_FOUND: 'CATEGORY_NOT_FOUND',
+    // An admin rename onto another live category's spelling. `details.existingId` —
+    // the remedy is a MERGE, not a retry.                                          // 409
+    CATEGORY_NAME_TAKEN: 'CATEGORY_NAME_TAKEN',
+    // An admin delete while live products still hold it. `details.productCount`.  // 409
+    CATEGORY_IN_USE: 'CATEGORY_IN_USE',
+    // Merging into itself, or into a category that is not live.                   // 422
+    CATEGORY_MERGE_INVALID: 'CATEGORY_MERGE_INVALID',
+
     // ── DELIVERY-FEE PROPOSALS (agency/agent → vendor, per shipment) ───────────
     // Each is raised at exactly ONE status (test:errors' census).
     DELIVERY_FEE_PROPOSAL_NOT_FOUND: 'DELIVERY_FEE_PROPOSAL_NOT_FOUND',          // 404
@@ -1619,6 +1803,56 @@ export const ERROR_CODES = Object.freeze({
     // The proposal was edited since the caller loaded it (`details.currentVersion`). The
     // vendor must re-read and answer what is current; never apply an unseen figure.  // 409
     DELIVERY_FEE_PROPOSAL_VERSION_MISMATCH: 'DELIVERY_FEE_PROPOSAL_VERSION_MISMATCH',
+    // ── Customer-paid fee changes (ADR-A11, W-E) ──
+    // An edit would turn a customer-approval INCREASE into a decrease. Withdraw it and propose
+    // the lower fee, which then applies directly.                               // 422
+    DELIVERY_FEE_PROPOSAL_DIRECTION_CHANGED: 'DELIVERY_FEE_PROPOSAL_DIRECTION_CHANGED',
+    // The customer already approved this figure and may be paying for it: it can no longer be
+    // edited, and a live top-up payment blocks a withdrawal / rejection.        // 409
+    DELIVERY_FEE_TOPUP_IN_PROGRESS: 'DELIVERY_FEE_TOPUP_IN_PROGRESS',
+    // Paying a top-up that is not owed: not approved yet, already paid, or nothing to pay. // 409
+    DELIVERY_FEE_TOPUP_NOT_DUE: 'DELIVERY_FEE_TOPUP_NOT_DUE',
+    // A customer-paid ONLINE order whose payment is no longer simply `paid` (refunded,
+    // disputed): its delivery money cannot be moved by a fee change. `details.paymentStatus`. // 422
+    DELIVERY_FEE_PROPOSAL_ORDER_NOT_PAID: 'DELIVERY_FEE_PROPOSAL_ORDER_NOT_PAID',
+    // ── Payer proposals (2026-10-14): the one who PAYS the delivery proposes, the agency answers ──
+    // The caller does not pay this parcel's delivery (a vendor on a customer-paid parcel, or a
+    // customer on a vendor-paid one). `details.deliveryPayer`. // 422
+    DELIVERY_FEE_PROPOSAL_NOT_PAYER: 'DELIVERY_FEE_PROPOSAL_NOT_PAYER',
+    // The order has several parcels the caller could propose on and none was named (chat).
+    // `details.shipments[] { shipmentId, agencyName, fee }`. // 422
+    DELIVERY_FEE_PROPOSAL_SHIPMENT_AMBIGUOUS: 'DELIVERY_FEE_PROPOSAL_SHIPMENT_AMBIGUOUS',
+    // ── Cash for delivery (ADR-A11 § Cash for delivery, W-F) ──
+    // `deliveryFeePayment: cash_to_rider` at checkout that cannot be honoured: the order is COD,
+    // no shop part is customer-paid, or a carrying agency does not accept the fee in cash.
+    // `details.reason` (`cash_on_delivery` | `not_customer_paid` | `no_delivery_fee` |
+    // `agency_declines_cash`) + `vendorId` / `agencyIds`.                       // 422
+    DELIVERY_FEE_CASH_NOT_AVAILABLE: 'DELIVERY_FEE_CASH_NOT_AVAILABLE',
+    // ── Manual delivery-fee refunds settled by an administrator (ADR-A11, W-E2) ──
+    DELIVERY_FEE_REFUND_NOT_FOUND: 'DELIVERY_FEE_REFUND_NOT_FOUND',                  // 404
+    // Only a `manual_required` row settles — already settled, automatic, or claimed by a
+    // concurrent settle (compare-and-set miss). `details.status`.               // 409
+    DELIVERY_FEE_REFUND_NOT_SETTLEABLE: 'DELIVERY_FEE_REFUND_NOT_SETTLEABLE',
+    // A paying method on a refund a wider refund of the ORDER already returned (in part):
+    // paying again pays it twice. Mark it `covered_by_order_refund` first.
+    // `details.amount` + `stillReturnable`.                                     // 409
+    DELIVERY_FEE_REFUND_ALREADY_COVERED: 'DELIVERY_FEE_REFUND_ALREADY_COVERED',
+    // `covered_by_order_refund` on a refund the order's money still covers (or COD): it is
+    // owed and must be paid. `details.amount` + `stillReturnable`.              // 409
+    DELIVERY_FEE_REFUND_NOT_COVERED: 'DELIVERY_FEE_REFUND_NOT_COVERED',
+
+    // ── COMBINED DELIVERY-PRICE REQUESTS (customer → agency, ADR-A11 D-8) ──
+    COMBINED_DELIVERY_REQUEST_NOT_FOUND: 'COMBINED_DELIVERY_REQUEST_NOT_FOUND',      // 404
+    // Fewer than two eligible parcels, or one named that is not eligible
+    // (`details.reason`: agency · cart · status · payer · pending · limit · too_few). // 422
+    COMBINED_DELIVERY_REQUEST_INELIGIBLE: 'COMBINED_DELIVERY_REQUEST_INELIGIBLE',
+    // One open request per (checkout, agency). `details.requestId`.             // 409
+    COMBINED_DELIVERY_REQUEST_ALREADY_OPEN: 'COMBINED_DELIVERY_REQUEST_ALREADY_OPEN',
+    // Answered, declined or cancelled already — a compare-and-set miss.         // 409
+    COMBINED_DELIVERY_REQUEST_NOT_OPEN: 'COMBINED_DELIVERY_REQUEST_NOT_OPEN',
+    // The agency's answer names a parcel not in the request, twice, or a fee that is not
+    // LOWER than the current one. `details.reason` + `shipmentId`.              // 422
+    COMBINED_DELIVERY_RESPONSE_INVALID: 'COMBINED_DELIVERY_RESPONSE_INVALID',
     // Pickup refused: a delivery-fee proposal on this shipment awaits the vendor. // 409
     SHIPMENT_DELIVERY_FEE_PENDING: 'SHIPMENT_DELIVERY_FEE_PENDING',
 
@@ -1654,11 +1888,13 @@ export const ERROR_CODES = Object.freeze({
      */
     REVIEW_SUBJECT_NOT_REVIEWABLE: 'REVIEW_SUBJECT_NOT_REVIEWABLE',
     /**
-     * 409. A moderation compare-and-set miss — the review left `pending` while the
-     * administrator was looking at it. Same shape and same reasoning as
-     * `STOCK_REQUEST_NOT_PENDING`: the row exists, somebody else decided first.
+     * 409. A moderation compare-and-set miss — unpublishing a review that is not
+     * published, or republishing one that is not unpublished. Usually another
+     * administrator acted first; `details.status` says where it is now. Same shape as
+     * `STOCK_REQUEST_NOT_PENDING`. Replaced `REVIEW_NOT_PENDING` (2026-10-05), which
+     * went with the held-for-moderation state.
      */
-    REVIEW_NOT_PENDING: 'REVIEW_NOT_PENDING',
+    REVIEW_STATUS_CONFLICT: 'REVIEW_STATUS_CONFLICT',
     /** 400. This author role may not review this subject type at all. */
     REVIEW_ROLE_NOT_ALLOWED: 'REVIEW_ROLE_NOT_ALLOWED',
 
@@ -1784,6 +2020,47 @@ export const ERROR_CODES = Object.freeze({
     BOOKING_SLOT_UNAVAILABLE: 'BOOKING_SLOT_UNAVAILABLE',
     /** The booking is past the point where it can be cancelled by its owner. */
     BOOKING_NOT_CANCELLABLE: 'BOOKING_NOT_CANCELLABLE',
+    /** The service happens at the customer's address and none was chosen. */
+    BOOKING_ADDRESS_REQUIRED: 'BOOKING_ADDRESS_REQUIRED',
+    /** The chosen address is not one of the customer's saved addresses. */
+    BOOKING_ADDRESS_NOT_FOUND: 'BOOKING_ADDRESS_NOT_FOUND',
+    /** The service's own address was removed from the vendor's profile — it cannot be booked until set again. */
+    BOOKING_LOCATION_UNAVAILABLE: 'BOOKING_LOCATION_UNAVAILABLE',
+    /** Access details cannot be changed on a cancelled, completed or no-show booking. */
+    BOOKING_ACCESS_NOT_EDITABLE: 'BOOKING_ACCESS_NOT_EDITABLE',
+    /** There is no open proposal of a new time on this booking. */
+    BOOKING_PROPOSAL_NOT_FOUND: 'BOOKING_PROPOSAL_NOT_FOUND',
+    /** A proposal of a new time is already waiting for an answer on this booking. */
+    BOOKING_PROPOSAL_PENDING: 'BOOKING_PROPOSAL_PENDING',
+    /** The proposal can only be answered by the other side — not by whoever made it. */
+    BOOKING_PROPOSAL_NOT_YOURS: 'BOOKING_PROPOSAL_NOT_YOURS',
+    /** A group class (capacity mode) is booked one class at a time — several consecutive slots are refused. */
+    BOOKING_MULTI_SLOT_NOT_SUPPORTED: 'BOOKING_MULTI_SLOT_NOT_SUPPORTED',
+    // ── Administrator decisions on a booking (ADMIN-BOOKINGS-PLAN, 2026-10-27) ──
+    /** An administrator completes a booking only once its money is held: unpaid ones are refused. */
+    BOOKING_ADMIN_COMPLETE_UNPAID: 'BOOKING_ADMIN_COMPLETE_UNPAID',
+    /** The appointment has not started yet, so it cannot be completed. */
+    BOOKING_NOT_STARTED: 'BOOKING_NOT_STARTED',
+    /** The payment re-check is for a booking whose payment reads `pending`; this one does not. */
+    BOOKING_PAYMENT_NOT_PENDING: 'BOOKING_PAYMENT_NOT_PENDING',
+    /** The provider says the payment succeeded but the booking still reads `pending` — needs an engineer. */
+    BOOKING_PAYMENT_STATE_MISMATCH: 'BOOKING_PAYMENT_STATE_MISMATCH',
+    /** A reminder is only sent for a confirmed booking that has not started yet. */
+    BOOKING_REMINDER_NOT_APPLICABLE: 'BOOKING_REMINDER_NOT_APPLICABLE',
+    /** This side already used its one reminder on this booking. */
+    BOOKING_REMINDER_ALREADY_SENT: 'BOOKING_REMINDER_ALREADY_SENT',
+    /** The proposed price is under what the customer booked at. `details.minimum` is the floor. */
+    BOOKING_PRICE_BELOW_FLOOR: 'BOOKING_PRICE_BELOW_FLOOR',
+    /** A price cannot be proposed on this booking now. `details.reason` says why. */
+    BOOKING_PRICE_NOT_PROPOSABLE: 'BOOKING_PRICE_NOT_PROPOSABLE',
+    /** No proposal of a price is waiting for an answer. */
+    BOOKING_PRICE_PROPOSAL_NOT_FOUND: 'BOOKING_PRICE_PROPOSAL_NOT_FOUND',
+    /** The vendor tried to confirm while their own price proposal is unanswered. */
+    BOOKING_PRICE_PROPOSAL_OPEN: 'BOOKING_PRICE_PROPOSAL_OPEN',
+    /** A manual service's price cannot be typed at completion, only extra time billed. */
+    BOOKING_PRICE_LOCKED: 'BOOKING_PRICE_LOCKED',
+    /** No live seat starts at that time on that service. */
+    BOOKING_SESSION_EMPTY: 'BOOKING_SESSION_EMPTY',
 
     // ── AVAILABILITY RULES (service products) ─────────────────────────────────
     AVAILABILITY_PRODUCT_NOT_FOUND: 'AVAILABILITY_PRODUCT_NOT_FOUND',
@@ -1819,6 +2096,17 @@ export const ERROR_CODES = Object.freeze({
     EARNINGS_INVALID_SPLIT: 'EARNINGS_INVALID_SPLIT',
     EARNINGS_ALLOCATION_NOT_FOUND: 'EARNINGS_ALLOCATION_NOT_FOUND',
     EARNINGS_ALREADY_COMPLETED: 'EARNINGS_ALREADY_COMPLETED',
+    EARNINGS_ALREADY_PAUSED: 'EARNINGS_ALREADY_PAUSED',
+    EARNINGS_NOT_PAUSED: 'EARNINGS_NOT_PAUSED',
+    /** Manual resume refused: a refund of this order/booking is open, or its recovery is still pending. 409. */
+    EARNINGS_PAUSE_HELD_BY_REFUND: 'EARNINGS_PAUSE_HELD_BY_REFUND',
+    EARNINGS_PAUSE_TARGET_NOT_FOUND: 'EARNINGS_PAUSE_TARGET_NOT_FOUND',
+    /** Write-off refused: the owner owes nothing (no `clawback_balance`). */
+    EARNINGS_CLAWBACK_NOTHING_OWED: 'EARNINGS_CLAWBACK_NOTHING_OWED',
+    /** Write-off refused: the amount is more than the owner owes right now. */
+    EARNINGS_CLAWBACK_WRITE_OFF_EXCEEDS_DEBT: 'EARNINGS_CLAWBACK_WRITE_OFF_EXCEEDS_DEBT',
+    /** A clawback or write-off amount that is not a whole, non-negative number, or a missing refund key. */
+    EARNINGS_CLAWBACK_INVALID_AMOUNT: 'EARNINGS_CLAWBACK_INVALID_AMOUNT',
     EARNINGS_ORDER_NOT_CONFIRMABLE: 'EARNINGS_ORDER_NOT_CONFIRMABLE',
     EARNINGS_FORBIDDEN: 'EARNINGS_FORBIDDEN',
     EARNINGS_PAYOUT_ALREADY_PENDING: 'EARNINGS_PAYOUT_ALREADY_PENDING',
@@ -2041,6 +2329,147 @@ export const ERROR_CODES = Object.freeze({
      * cannot see: the CDN answers that 404 itself.
      */
     APP_RELEASE_UNAVAILABLE: 'APP_RELEASE_UNAVAILABLE',
+
+    // ── INFORMATIONAL SERVICE LISTINGS (2026-10-19) ──────────────────────────
+    // SERVICE-LISTINGS-PLAN.md § C-4 is the table of record: each code at ONE status.
+    /** 404 — unknown listing, another vendor's, or (public) not publishable. */
+    LISTING_NOT_FOUND: 'LISTING_NOT_FOUND',
+    /** 409 — the action is not valid in the listing's current status, or the CAS missed. */
+    LISTING_STATUS_CONFLICT: 'LISTING_STATUS_CONFLICT',
+    /** 422 — submit with required content or every contact missing; `details.missing[]`. */
+    LISTING_INCOMPLETE: 'LISTING_INCOMPLETE',
+    /** 422 — the location video is not a YouTube or Google Drive link. */
+    LISTING_VIDEO_LINK_INVALID: 'LISTING_VIDEO_LINK_INVALID',
+    /** 422 — submit: YouTube's oEmbed answers that the video is private or deleted. */
+    LISTING_VIDEO_NOT_WATCHABLE: 'LISTING_VIDEO_NOT_WATCHABLE',
+    /** 422 — reveal: the YouTube video is gone; nothing charged, the vendor is alerted. */
+    LISTING_VIDEO_UNAVAILABLE: 'LISTING_VIDEO_UNAVAILABLE',
+    /**
+     * 422 — a reveal refused for a reason the customer must NOT be told apart: the listing is
+     * not live (and no grace applies), the customer is blocked on it (L-29), or the vendor's
+     * debt floor is reached. One neutral code so a drainer learns nothing from the refusal.
+     */
+    LISTING_UNREACHABLE: 'LISTING_UNREACHABLE',
+    /** 422 — this reveal would take the customer above the vendor's daily cap (L-30). */
+    LISTING_REVEAL_DAILY_LIMIT: 'LISTING_REVEAL_DAILY_LIMIT',
+    /** 422 — reveal of a contact field this listing does not have. */
+    LISTING_FIELD_UNAVAILABLE: 'LISTING_FIELD_UNAVAILABLE',
+    /** 404 — refund of an unknown reveal. */
+    LISTING_REVEAL_NOT_FOUND: 'LISTING_REVEAL_NOT_FOUND',
+    /** 409 — the reveal was already refunded (idempotent per reveal). */
+    LISTING_REVEAL_ALREADY_REFUNDED: 'LISTING_REVEAL_ALREADY_REFUNDED',
+    /** 409 — the customer is already blocked on this listing. */
+    LISTING_REVEAL_BLOCK_EXISTS: 'LISTING_REVEAL_BLOCK_EXISTS',
+    /** 404 — lift requested with no active block. */
+    LISTING_REVEAL_BLOCK_NOT_FOUND: 'LISTING_REVEAL_BLOCK_NOT_FOUND',
+    /** 404 — unknown lead, or not this vendor's. */
+    LISTING_LEAD_NOT_FOUND: 'LISTING_LEAD_NOT_FOUND',
+    /** 422 — call-me / message to a customer who has not opted in (L-14). */
+    LISTING_MESSAGE_CONSENT_REQUIRED: 'LISTING_MESSAGE_CONSENT_REQUIRED',
+    /** 422 — the 3-messages-per-customer-per-30-days cap (L-24). */
+    LISTING_MESSAGE_CAP_REACHED: 'LISTING_MESSAGE_CAP_REACHED',
+    /** 422 — the 1-call-me-per-customer-per-30-days cap (L-15). */
+    LISTING_CALL_ME_ALREADY_SENT: 'LISTING_CALL_ME_ALREADY_SENT',
+    /** 422 — free text outside WhatsApp's 24-hour window; the dashboard explains the rule. */
+    LISTING_MESSAGE_WINDOW_CLOSED: 'LISTING_MESSAGE_WINDOW_CLOSED',
+    /** 422 — the customer has no linked WhatsApp or Telegram to relay through. */
+    LISTING_MESSAGE_CHANNEL_UNAVAILABLE: 'LISTING_MESSAGE_CHANNEL_UNAVAILABLE',
+    /** 422 — daily cap below the first-reveal cost (no reveal could happen), or a positive floor. */
+    LISTING_SETTINGS_INVALID: 'LISTING_SETTINGS_INVALID',
+    /** 422 — a lead report naming reveals that are not on this lead. */
+    LISTING_REPORT_INVALID: 'LISTING_REPORT_INVALID',
+
+    // ── TEAM ACCOUNTS (modules/team — TEAM-ACCOUNTS-PLAN § 3.7) ──────────────
+    // Staff of a vendor or agency business. The AUTH_* ones are raised by `requireAuth`, the
+    // permission middleware and the workspace sign-in; the TEAM_* ones by the team API.
+    /**
+     * 403 — the session lacks the permission the route declares. `details.required` names
+     * the catalog key (the only detail an `authorization` refusal may carry).
+     */
+    AUTH_TEAM_PERMISSION_FORBIDDEN: 'AUTH_TEAM_PERMISSION_FORBIDDEN',
+    /**
+     * 401 — the token's `tm` claim names a team row that does not exist, belongs to another
+     * user, or is for another business type. Re-authenticating is the remedy.
+     */
+    AUTH_TEAM_SESSION_INVALID: 'AUTH_TEAM_SESSION_INVALID',
+    /**
+     * 403 — the team member is suspended (by the owner, an administrator, or the plan's staff
+     * limit). The session for THIS workspace is over; the person's other workspaces are not.
+     */
+    AUTH_TEAM_MEMBER_SUSPENDED: 'AUTH_TEAM_MEMBER_SUSPENDED',
+    /** 403 — the team member was removed, or left. Same shape as the suspension, and final. */
+    AUTH_TEAM_MEMBER_REMOVED: 'AUTH_TEAM_MEMBER_REMOVED',
+    /** 401 — the workspace ticket is unknown, already used, or older than five minutes. */
+    AUTH_WORKSPACE_TICKET_INVALID: 'AUTH_WORKSPACE_TICKET_INVALID',
+    /** 403 — the workspace is not in the caller's list, or is suspended. */
+    AUTH_WORKSPACE_UNAVAILABLE: 'AUTH_WORKSPACE_UNAVAILABLE',
+    /** 401 — the cross-app handoff code is unknown, already used, or older than a minute. */
+    AUTH_HANDOFF_CODE_INVALID: 'AUTH_HANDOFF_CODE_INVALID',
+    /** 409 — the plan's staff limit is reached. `details: { limit, used }`; pending invitations count. */
+    TEAM_SEAT_LIMIT_REACHED: 'TEAM_SEAT_LIMIT_REACHED',
+    /** 409 — that person already holds a seat (or a live invitation) in this business. */
+    TEAM_ALREADY_MEMBER: 'TEAM_ALREADY_MEMBER',
+    /** 422 — the owner invited their own address. */
+    TEAM_CANNOT_INVITE_SELF: 'TEAM_CANNOT_INVITE_SELF',
+    /**
+     * 404 — no such invitation. ALSO answered for an expired, revoked or already-used one:
+     * the three are deliberately not distinguished, so a token cannot be probed.
+     */
+    TEAM_INVITE_NOT_FOUND: 'TEAM_INVITE_NOT_FOUND',
+    /**
+     * 403 — the signed-in account does not hold the exact invited email / phone (D-6).
+     * `details.hint` says to sign in with the invited address; the address itself is not echoed.
+     */
+    TEAM_INVITE_ADDRESS_MISMATCH: 'TEAM_INVITE_ADDRESS_MISMATCH',
+    /** 422 — WhatsApp invitations are switched off until the template is approved. Nothing was sent. */
+    TEAM_WHATSAPP_INVITE_UNAVAILABLE: 'TEAM_WHATSAPP_INVITE_UNAVAILABLE',
+    /** 409 — the custom role is still held by a team member; `details.members` counts them. */
+    TEAM_ROLE_IN_USE: 'TEAM_ROLE_IN_USE',
+    /** 409 — this business already has a role with that name. */
+    TEAM_ROLE_NAME_TAKEN: 'TEAM_ROLE_NAME_TAKEN',
+    /** 404 — no such team member in this business (never 403: existence is not confirmed). */
+    TEAM_MEMBER_NOT_FOUND: 'TEAM_MEMBER_NOT_FOUND',
+    /** 404 — no such custom role in this business. */
+    TEAM_ROLE_NOT_FOUND: 'TEAM_ROLE_NOT_FOUND',
+    /** 409 — the member is not in the status this verb needs (a compare-and-set miss). `details.status`. */
+    TEAM_MEMBER_STATUS_CONFLICT: 'TEAM_MEMBER_STATUS_CONFLICT',
+    /** 422 — a role names a permission (or a member a role / topic) the catalog does not hold. `details.keys`. */
+    TEAM_PERMISSION_UNKNOWN: 'TEAM_PERMISSION_UNKNOWN',
+    /** 422 — a custom role names a permission only the owner can hold. `details.keys`. */
+    TEAM_PERMISSION_OWNER_ONLY: 'TEAM_PERMISSION_OWNER_ONLY',
+    /** 422 — the scope names a location this business does not have. */
+    TEAM_LOCATION_UNKNOWN: 'TEAM_LOCATION_UNKNOWN',
+    /** 409 — the address / depot being deleted is in a team member's scope. `details.members`. */
+    TEAM_LOCATION_IN_USE: 'TEAM_LOCATION_IN_USE',
+    /** 409 — the business (or the owner's account) cannot close while staff remain (D-8/Q-9). */
+    TEAM_MEMBERS_REMAIN: 'TEAM_MEMBERS_REMAIN',
+    /** 409 — that part of the order was already confirmed or marked "cannot fulfil". */
+    ORDER_PART_ALREADY_DECIDED: 'ORDER_PART_ALREADY_DECIDED',
+    /** 404 — no such part on this order, or it is outside the caller's locations. */
+    ORDER_PART_NOT_FOUND: 'ORDER_PART_NOT_FOUND',
+    /** 403 — cancelling is whole-order, and the caller does not cover every location of it (Q-1b). */
+    ORDER_CANCEL_NEEDS_ALL_LOCATIONS: 'ORDER_CANCEL_NEEDS_ALL_LOCATIONS',
+    /** 409 — this invitation was already sent the maximum number of times (5 resends). Revoke it and invite again. (WP-4) */
+    TEAM_INVITE_RESEND_LIMIT_REACHED: 'TEAM_INVITE_RESEND_LIMIT_REACHED',
+    // ── VENDOR TOOLS (AI Group Assistance) ──────────────────────────────────
+    /** 503 — VENDOR_TOOLS_SERVICE_TOKEN is unset: `/api/internal/vendor-tools` is closed. */
+    VENDOR_TOOLS_NOT_CONFIGURED: 'VENDOR_TOOLS_NOT_CONFIGURED',
+    /** 401 — the caller did not present the Vendor Tools service token. */
+    VENDOR_TOOLS_TOKEN_INVALID: 'VENDOR_TOOLS_TOKEN_INVALID',
+    /** 503 — VENDOR_TOOLS_ANSWER_URL / _SECRET unset: an alert button cannot be sent back. */
+    VENDOR_TOOLS_ANSWER_NOT_CONFIGURED: 'VENDOR_TOOLS_ANSWER_NOT_CONFIGURED',
+    /** 502 — Vendor Tools did not take the answer (down, timed out, or answered nonsense). Retry. */
+    VENDOR_TOOLS_ANSWER_FAILED: 'VENDOR_TOOLS_ANSWER_FAILED',
+    /** 404 — no such alert for this account in this app. */
+    ASSISTANT_ALERT_NOT_FOUND: 'ASSISTANT_ALERT_NOT_FOUND',
+    /** 409 — the alert was already answered, or Vendor Tools closed it (expired, answered elsewhere). */
+    ASSISTANT_ALERT_CLOSED: 'ASSISTANT_ALERT_CLOSED',
+    /** 422 — that button is not on this alert, or it is a link the app opens itself. */
+    ASSISTANT_ALERT_BAD_BUTTON: 'ASSISTANT_ALERT_BAD_BUTTON',
+    /** 422 — "Edit" needs the answer text, 1 to 700 characters. */
+    ASSISTANT_ALERT_BAD_TEXT: 'ASSISTANT_ALERT_BAD_TEXT',
+    /** 422 — not enough Vendor Tools credit for the AI to answer; the alert stays open. */
+    ASSISTANT_ALERT_NO_CREDIT: 'ASSISTANT_ALERT_NO_CREDIT',
 
     // ── MIDDLEWARE / ROUTER FALLBACKS — DO NOT USE IN SERVICES ───────────────
     INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',  // assigned by global handler

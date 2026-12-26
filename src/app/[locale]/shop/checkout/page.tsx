@@ -27,6 +27,7 @@ import { DeliveryQuoteLines } from "@/components/shop/DeliveryQuoteLines";
 import { RegionPicker } from "@/components/shop/RegionPicker";
 import { LegalAgreement } from "@/components/legal/LegalLink";
 import { ProtectionLine } from "@/components/shop/ProtectionLine";
+import { RepeatPriceLabel } from "@/components/shop/RepeatPriceLabel";
 import { useAuthGuard } from "@/lib/auth/auth.guard";
 import { ApiError } from "@/lib/auth/auth.types";
 import { isNetworkError } from "@/lib/errors/is-network-error";
@@ -57,6 +58,7 @@ import { cardPagePath } from "@/lib/shop/pay-link.api";
 import { rememberPaymentAttempt } from "@/lib/shop/payment-attempts";
 import { amountOutsideLimits, handsetStepOf, rememberHandsetStep } from "@/lib/shop/mobile-money";
 import { formatMoney } from "@/lib/shop/format";
+import { repeatRefusalFromError, type RepeatPriceRefusal } from "@/lib/shop/repeat-price";
 import type { CartLine } from "@/lib/shop/shop.types";
 import type {
   AddressRegionInvalidDetails,
@@ -148,6 +150,15 @@ import type {
  * charge leaves real orders waiting for their online part, so the shopper retries
  * from the order, with a different amount if they want. `409 PAYMENT_ORDER_ALREADY_PAID`
  * means the part went through.
+ *
+ * ── The price from last time (2026-12-24) ────────────────────────────────────
+ *
+ * A line may carry the price a returning customer paid before
+ * (`priceSource: "repeat"`). When it stops applying after the last read, checkout
+ * answers `409 REPEAT_PRICE_NO_LONGER_AVAILABLE` rather than charge a number the
+ * shopper never saw. The server has already re-priced the basket, so it is re-read
+ * and re-quoted here, the old total leaves the pay button at once, and only a
+ * fresh tap places the order. It is never retried.
  */
 
 function addressLine(address: SavedAddress): string {
@@ -224,6 +235,11 @@ export default function CheckoutPage() {
    * must not clear the refusal the shopper is still reading.
    */
   const keepError = useRef(false);
+  /** The lines on screen carry a price checkout has just refused, and could not be re-read. */
+  const [linesStale, setLinesStale] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+  /** Set with an error that must be read before the next tap: it sits above the fold. */
+  const revealError = useRef(false);
 
   const isDigital = productType === "digital";
   const online = usePaymentOptions(status === "authenticated");
@@ -345,6 +361,22 @@ export default function CheckoutPage() {
       cancelled = true;
     };
   }, [status, addressId, count, needsAddress, orderMethod, tCheckout, quoteNonce]);
+
+  /**
+   * A quote re-judges a price from last time and re-prices the server's line, so
+   * a basket holding one is re-read after every quote. Otherwise the total would
+   * move while the line above it kept the old number and its label.
+   */
+  const holdsRepeatPrice = lines.some((line) => line.priceSource === "repeat");
+  useEffect(() => {
+    if (quote && holdsRepeatPrice) void refresh().catch(() => undefined);
+  }, [quote, holdsRepeatPrice, refresh]);
+
+  useEffect(() => {
+    if (!error || !revealError.current) return;
+    revealError.current = false;
+    errorRef.current?.scrollIntoView({ block: "center" });
+  }, [error]);
 
   /**
    * The cash-for-delivery offer, from a quote for the method on screen. Priced
@@ -502,10 +534,24 @@ export default function CheckoutPage() {
         router.push(`/shop/checkout/success?${params}`);
         return;
       }
+      // The price from last time stopped applying. Everything on screen priced on
+      // it goes before the button comes back, so the next tap is on the new total.
+      const repeatRefusal = repeatRefusalFromError(err);
+      if (repeatRefusal) {
+        keepError.current = true;
+        setQuote(null);
+        const fresh = await refresh().catch(() => null);
+        setLinesStale(fresh === null);
+        revealError.current = true;
+        setError(repeatPriceProblem(tCheckout, repeatRefusal, fresh ?? lines));
+        setQuoteNonce((n) => n + 1);
+        setPlacing(false);
+        return;
+      }
       setPlacing(false);
       // Checkout is atomic, so nothing was created — but the cart may have
       // changed server-side, so re-read it rather than leaving a stale view.
-      void refresh();
+      void refresh().catch(() => undefined);
       // Refused as a partial order: nothing was created and the row goes, so it is
       // said as that, even where the code is one of cash on delivery's.
       const partRefusal = payPart ? partialRefusalFromError(err) : null;
@@ -669,7 +715,7 @@ export default function CheckoutPage() {
    * only a total BEFORE delivery — labelled as one, and kept off the pay button,
    * which must name the figure that will actually be charged.
    */
-  const totalKnown = quote !== null || isDigital;
+  const totalKnown = quote !== null || (isDigital && !linesStale);
   /** What the pay button charges now: the items only when the fee goes to the rider. */
   const dueNow =
     payPart && partOffer
@@ -704,6 +750,7 @@ export default function CheckoutPage() {
 
       {error && (
         <div
+          ref={errorRef}
           role="alert"
           style={{
             display: "flex",
@@ -984,12 +1031,15 @@ export default function CheckoutPage() {
               gap: 12,
             }}
           >
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {t("lineQty", { qty: line.qty, title: line.title })}
-              {line.storeName && (
-                <span className="muted">{t("lineStore", { store: line.storeName })}</span>
-              )}
-            </span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {t("lineQty", { qty: line.qty, title: line.title })}
+                {line.storeName && (
+                  <span className="muted">{t("lineStore", { store: line.storeName })}</span>
+                )}
+              </div>
+              <RepeatPriceLabel line={line} />
+            </div>
             <span style={{ fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
               {formatMoney(line.price * line.qty, line.currency)}
             </span>
@@ -1208,6 +1258,21 @@ function checkoutError(
   if (scoped) return scoped;
 
   return translateError(tErrors, error, tCheckout("GENERIC"));
+}
+
+/**
+ * The price from last time no longer applies to one item.
+ *
+ * `lines` is the basket as re-read after the refusal, which is where the title
+ * comes from. `currentPrice` is shown as sent; nothing is worked out from it.
+ */
+function repeatPriceProblem(tCheckout: Translator, refusal: RepeatPriceRefusal, lines: CartLine[]): string {
+  if (refusal.currentPrice === null) return tCheckout("GENERIC");
+  const line = lines.find((l) => l.variantId === refusal.variantId);
+  return tCheckout("REPEAT_PRICE_NO_LONGER_AVAILABLE", {
+    title: line?.title ?? tCheckout("REPEAT_PRICE_ITEM_FALLBACK"),
+    currentPrice: formatMoney(refusal.currentPrice, line?.currency ?? "XAF"),
+  });
 }
 
 /**

@@ -16,6 +16,7 @@ import {
 } from "@/lib/shop/cart.api";
 import { isNegotiatedLine } from "@/lib/shop/customer.types";
 import type { CartDroppedLine, ServerCart } from "@/lib/shop/customer.types";
+import { priceSourceOf, repeatLineOf } from "@/lib/shop/repeat-price";
 import { publicUrl } from "@/lib/shop/shop.types";
 import type { CartLine, CartProductType, LocalCart, Product, Variant } from "@/lib/shop/shop.types";
 
@@ -51,7 +52,9 @@ import type { CartLine, CartProductType, LocalCart, Product, Variant } from "@/l
  */
 
 /** In the cart, or the reason it is not. See `lib/shop/cart-errors.ts`. */
-export type AddItemOutcome = { kind: "added" } | CartAddFailure;
+export type AddItemOutcome =
+  /** `atRepeatPrice`: the line came back at the price this customer paid last time. */
+  { kind: "added"; atRepeatPrice?: boolean } | CartAddFailure;
 
 interface CartContextValue {
   /** The lines on screen, from whichever source is authoritative right now. */
@@ -99,8 +102,12 @@ interface CartContextValue {
   setQty: (variantId: string, qty: number) => Promise<void>;
   removeLine: (variantId: string) => Promise<void>;
   clear: () => Promise<void>;
-  /** Re-read the server cart — after checkout, or when a call failed. */
-  refresh: () => Promise<void>;
+  /**
+   * Re-read the server cart — after checkout, or when a call failed. Answers the
+   * lines just read, for a caller that must name one before the next render, or
+   * `null` when signed out. Rejects when the read fails.
+   */
+  refresh: () => Promise<CartLine[] | null>;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -188,6 +195,7 @@ function clearLocal(): void {
  * through to the product.
  */
 function toLine(item: ServerCart["items"][number], snapshot?: CartLine): CartLine {
+  const priceSource = priceSourceOf(item);
   return {
     productId: item.productId,
     variantId: item.variantId,
@@ -201,6 +209,8 @@ function toLine(item: ServerCart["items"][number], snapshot?: CartLine): CartLin
     price: item.price,
     currency: item.currency,
     negotiated: isNegotiatedLine(item),
+    priceSource,
+    ...(priceSource === "repeat" && item.repeatOf ? { repeatOf: item.repeatOf } : {}),
     image: snapshot?.image ?? null,
     productSlug: snapshot?.productSlug ?? "",
     storeSlug: snapshot?.storeSlug ?? "",
@@ -429,11 +439,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return signedIn ? serverSettled : true;
   }, [status, localRead, signedIn, serverSettled]);
 
+  /**
+   * Counts writes, so a re-read that was overtaken by one is not drawn: its
+   * answer predates the write and would put the old quantity back on screen.
+   */
+  const writes = useRef(0);
+
   const refresh = useCallback(async () => {
-    if (!signedIn) return;
+    if (!signedIn) return null;
+    const startedAt = writes.current;
     try {
       setBusy(true);
-      setServer(await getCart());
+      const cart = await getCart();
+      if (writes.current === startedAt) setServer(cart);
+      return cart.items.map((item) => toLine(item, snapshots.current.get(item.variantId)));
     } finally {
       setBusy(false);
     }
@@ -486,6 +505,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       try {
         setBusy(true);
+        writes.current += 1;
         if (replacing) await clearServerCart();
         const cart = await addCartItem({
           productId: product.id,
@@ -494,7 +514,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           currency: variant.currency,
         });
         setServer(cart);
-        return { kind: "added" };
+        return { kind: "added", atRepeatPrice: repeatLineOf(cart.items, variant.id) !== undefined };
       } catch (error) {
         // Every branch, including "the request never arrived", lives in
         // `lib/shop/cart-errors.ts` — see the note there for why it is not
@@ -523,6 +543,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       try {
         setBusy(true);
+        writes.current += 1;
         /*
            A price lock is bound to a quantity, so changing the quantity is a
            different deal and the backend drops the agreement — reverting the
@@ -559,6 +580,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       try {
         setBusy(true);
+        writes.current += 1;
         setServer(await removeCartVariant(variantId));
       } finally {
         setBusy(false);
@@ -575,6 +597,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     try {
       setBusy(true);
+      writes.current += 1;
       await clearServerCart();
       setServer(await getCart());
     } finally {

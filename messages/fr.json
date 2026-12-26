@@ -1071,6 +1071,8 @@
             "NEGOTIATION_LOCK_CONSUMED": "Un prix convenu par chat a déjà été utilisé sur une autre commande, donc rien n'a été commandé. Ajoutez l'article à son prix normal, ou convenez d'un nouveau prix avec le vendeur.",
             "NEGOTIATION_LOCK_VARIANT_MISMATCH": "Un prix convenu par chat portait sur un autre article ou une autre quantité, donc rien n'a été commandé. Rétablissez ce que vous aviez convenu, ou ajoutez l'article à son prix normal.",
             "NEGOTIATION_LOCK_WINDOW_MOVED": "Le vendeur a modifié un prix convenu par chat, donc rien n'a été commandé. Écrivez-lui pour en convenir d'un nouveau, ou ajoutez l'article à son prix normal.",
+            "REPEAT_PRICE_NO_LONGER_AVAILABLE": "Petite précision : le prix de la dernière fois ne s'applique plus pour {title}. C'est {currentPrice} maintenant, et votre panier est à jour. Jetez-y un œil avant de payer. Rien n'a été commandé.",
+            "REPEAT_PRICE_ITEM_FALLBACK": "un article de votre panier",
             "ORDER_BELOW_DELIVERY_MINIMUM": "Vos articles pris {from} n'atteignent pas le minimum pour la livraison. Ajoutez {amount} de plus chez ce vendeur et réessayez — rien n'a été débité.",
             "ORDER_BELOW_DELIVERY_MINIMUM_UNKNOWN": "Vos articles pris {from} n'atteignent pas le minimum pour la livraison. Ajoutez d'autres articles de ce vendeur et réessayez — rien n'a été débité.",
             "ORDER_BELOW_DELIVERY_MINIMUM_UNREACHABLE": "Vos articles pris {from} ne peuvent pas être livrés pour le moment. Retirez-les et réessayez — rien n'a été débité.",
@@ -2698,6 +2700,12 @@
                 "SERVER_CART_KEPT": "déjà remplacé par le panier de votre compte",
                 "unknown": "indisponible"
             }
+        },
+        "repeatPrice": {
+            "badge": "Même prix que la dernière fois",
+            "yours": "Votre prix : {price}, comme la dernière fois",
+            "from": "Votre commande {orderNumber} du {date}",
+            "added": "Ajouté à votre prix de la dernière fois."
         },
         "deliveryMinimum": {
             "title": "{n, plural, one {La livraison n'est pas encore couverte pour un vendeur} other {La livraison n'est pas encore couverte pour # vendeurs}}",

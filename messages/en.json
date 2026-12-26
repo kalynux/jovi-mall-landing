@@ -1071,6 +1071,8 @@
             "NEGOTIATION_LOCK_CONSUMED": "A price you agreed in chat has already been used on another order, so nothing was ordered. Add the item at its normal price, or agree a new price with the seller.",
             "NEGOTIATION_LOCK_VARIANT_MISMATCH": "A price you agreed in chat was for a different item or quantity, so nothing was ordered. Restore what you agreed, or add the item at its normal price.",
             "NEGOTIATION_LOCK_WINDOW_MOVED": "The seller has changed a price you agreed in chat, so nothing was ordered. Message them to agree a new one, or add the item at its normal price.",
+            "REPEAT_PRICE_NO_LONGER_AVAILABLE": "Just so you know, the price from last time no longer applies to {title}. It's {currentPrice} now, and your basket is updated. Have a look before you pay. Nothing was ordered.",
+            "REPEAT_PRICE_ITEM_FALLBACK": "an item in your basket",
             "ORDER_BELOW_DELIVERY_MINIMUM": "Your items {from} are below the minimum for delivery. Add {amount} more from that seller and try again — nothing was charged.",
             "ORDER_BELOW_DELIVERY_MINIMUM_UNKNOWN": "Your items {from} are below the minimum for delivery. Add more from that seller and try again — nothing was charged.",
             "ORDER_BELOW_DELIVERY_MINIMUM_UNREACHABLE": "Your items {from} can't be delivered right now. Remove them and try again — nothing was charged.",
@@ -2698,6 +2700,12 @@
                 "SERVER_CART_KEPT": "already replaced by the cart on your account",
                 "unknown": "unavailable"
             }
+        },
+        "repeatPrice": {
+            "badge": "Same price as last time",
+            "yours": "Your price: {price}, same as last time",
+            "from": "From your order {orderNumber} of {date}",
+            "added": "Added at your price from last time."
         },
         "deliveryMinimum": {
             "title": "{n, plural, one {Delivery isn't covered for one seller yet} other {Delivery isn't covered for # sellers yet}}",

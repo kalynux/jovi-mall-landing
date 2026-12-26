@@ -26,6 +26,7 @@ import { deliveryTermsOf } from "@/lib/shop/delivery";
 import { useShopPageTitle } from "@/components/shop/ShopChrome";
 import { availabilityLabelKey, unavailableLabelKey } from "@/lib/shop/availability";
 import { discountPct, formatMoney } from "@/lib/shop/format";
+import { repeatLineOf } from "@/lib/shop/repeat-price";
 import { tapFeedback } from "@/lib/native/haptics";
 import { categoryPath, storePath } from "@/lib/shop/shop.routes";
 import { useProductShare } from "@/components/shop/useProductShare";
@@ -111,7 +112,7 @@ export function ProductDetail({
   relatedSource = "same_category",
 }: Props) {
   const router = useRouter();
-  const { addItem, productType, count } = useCart();
+  const { addItem, productType, count, lines } = useCart();
   const { isFavorite, toggle } = useFavorites();
   const { flash } = useToast();
   const shareProduct = useProductShare();
@@ -225,6 +226,10 @@ export function ProductDetail({
   // at all — the bot would only answer that it is sold out.
   const bargainable = BARGAIN_ENABLED && buyable && Boolean(variant?.negotiable);
 
+  // This customer's price from last time, read off their signed-in basket. The
+  // catalogue is anonymous and cannot know it, so before an add nothing is said.
+  const repeatLine = repeatLineOf(lines, variant?.id);
+
   /** Digital skips the cart entirely — see the note at the top of this file. */
   const buyNow = isDigital;
 
@@ -260,7 +265,11 @@ export function ProductDetail({
               // The toast is the message; the tap is the confirmation you feel
               // without reading. Fire-and-forget, and silent on the web.
               void tapFeedback();
-              flash(t("addedToCart", { variant: variant.name }));
+              flash(
+                outcome.atRepeatPrice
+                  ? tKey("shop.repeatPrice.added")
+                  : t("addedToCart", { variant: variant.name }),
+              );
             }
             break;
           case "type_conflict":
@@ -523,6 +532,11 @@ export function ProductDetail({
                 currency={currency}
                 size="lg"
               />
+            )}
+            {repeatLine && (
+              <p style={{ fontSize: 13.5, fontWeight: 700, margin: "4px 0 0", color: "var(--success)" }}>
+                {tKey("shop.repeatPrice.yours", { price: formatMoney(repeatLine.price, repeatLine.currency) })}
+              </p>
             )}
           </div>
 

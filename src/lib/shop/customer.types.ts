@@ -261,6 +261,11 @@ export interface OrderItem {
   quantity: number;
   price: number;
   currency: string;
+  /**
+   * Where `price` came from (2026-12-26), with the cart's values. A label only:
+   * an order never names the earlier one. Absent on an older API.
+   */
+  priceSource?: CartPriceSource;
   /*
    * `freeDelivery` was REMOVED on 2026-10-03 (ADR-A11): free delivery is the
    * shop's setting, decided per vendor order — see `CustomerOrder.deliveryPayer`.
@@ -800,6 +805,23 @@ export interface ServerCartItem {
    * back, and translate the refusals.
    */
   negotiationLockRef?: string;
+  /**
+   * Where `price` came from (2026-12-24). Always sent; optional for an older
+   * API. Read it through `priceSourceOf` — an unknown value is `listed`.
+   */
+  priceSource?: CartPriceSource;
+  /** On a `repeat` line only. Never the test for one: that is `priceSource`. */
+  repeatOf?: RepeatOf;
+}
+
+/** The shelf price, one haggled in chat, or the one this customer paid last time. */
+export type CartPriceSource = "listed" | "negotiated" | "repeat";
+
+/** The earlier order a `repeat` price was taken from. */
+export interface RepeatOf {
+  orderNumber: string | null;
+  /** ISO date. */
+  orderedAt: string | null;
 }
 
 /**

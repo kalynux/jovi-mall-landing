@@ -246,7 +246,8 @@ export default function SavedPage() {
         }
 
         const added = await addItem(outcome.product, outcome.variant);
-        if (added.kind === "added") flash(t("addedToCart"));
+        if (added.kind === "added")
+          flash(added.atRepeatPrice ? tKey("shop.repeatPrice.added") : t("addedToCart"));
         // Before the `else`, which sends the shopper to the product page to make
         // a choice. A dead connection is not a choice to make, and routing them
         // there would answer a connectivity failure with a page that cannot load

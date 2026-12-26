@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import {
@@ -16,6 +16,7 @@ import {
 import { useShopPageTitle } from "@/components/shop/ShopChrome";
 import { DeliveryMinimumNotice } from "@/components/shop/DeliveryMinimumNotice";
 import { DeliveryQuoteLines } from "@/components/shop/DeliveryQuoteLines";
+import { RepeatPriceLabel } from "@/components/shop/RepeatPriceLabel";
 import { useCart, useToast } from "@/components/shop/providers";
 import { translateError } from "@/lib/auth/error-translator";
 import { useAuth } from "@/lib/auth/useAuth";
@@ -81,6 +82,7 @@ export default function CartPage() {
     dismissNegotiationLapsed,
     setQty,
     removeLine,
+    refresh,
   } = useCart();
   const { flashError } = useToast();
   const t = useTranslations("shop.cart");
@@ -155,6 +157,20 @@ export default function CartPage() {
       cancelled = true;
     };
   }, [signedIn, count, lines]);
+
+  /**
+   * A price from last time is judged again on every read, and the provider reads
+   * the cart once per sign-in. So a basket holding one is re-read when this page
+   * opens, or a label that stopped being true would sit beside the quote's total.
+   */
+  const recheckPrices = hydrated && lines.some((line) => line.priceSource === "repeat");
+  const rechecked = useRef(false);
+  useEffect(() => {
+    if (!recheckPrices || rechecked.current) return;
+    rechecked.current = true;
+    // Best effort: checkout refuses a price that no longer applies.
+    void refresh().catch(() => undefined);
+  }, [recheckPrices, refresh]);
 
   const localSubtotal = lines.reduce((sum, line) => sum + line.price * line.qty, 0);
   const currency = quote?.currency ?? lines[0]?.currency ?? "XAF";
@@ -350,6 +366,8 @@ export default function CartPage() {
                     )}
                   </span>
                 </div>
+                {/* Its own row: beside the stepper it has no width on a phone. */}
+                <RepeatPriceLabel line={line} detail style={{ textAlign: "end", marginTop: 4 }} />
               </div>
               {/* `DELETE /items/variant/:variantId` — removes THIS line. The
                   product-keyed route would drop every size of a T-shirt.

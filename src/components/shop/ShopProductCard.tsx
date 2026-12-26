@@ -143,7 +143,11 @@ export function useQuickAdd() {
               router.push("/shop/checkout");
               break;
             }
-            flash(t("addedToCart", { product: resolved.product.title }));
+            flash(
+              outcome.atRepeatPrice
+                ? tKey("shop.repeatPrice.added")
+                : t("addedToCart", { product: resolved.product.title }),
+            );
             break;
           case "type_conflict":
             // The replace prompt belongs on the product page, where the shopper

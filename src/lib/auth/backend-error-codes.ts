@@ -788,6 +788,13 @@ export type BackendErrorCode =
     | "NEGOTIATION_LOCK_VARIANT_MISMATCH"
     /** 409. The vendor changed the price since the deal was struck. */
     | "NEGOTIATION_LOCK_WINDOW_MOVED"
+    /**
+     * 409, checkout only. The price a returning customer paid last time stopped
+     * applying after the last basket read. Nothing was ordered and the basket is
+     * already re-priced: re-read, re-quote, wait for a fresh tap. NEVER retry.
+     * `details: { variantId, previousPrice, currentPrice }`.
+     */
+    | "REPEAT_PRICE_NO_LONGER_AVAILABLE"
     // ─── Booking ───────────────────────────────────────────────────────────────
     | "BOOKING_PRODUCT_NOT_FOUND"
     | "BOOKING_USER_NOT_FOUND"

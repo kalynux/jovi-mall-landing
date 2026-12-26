@@ -1071,6 +1071,8 @@
             "NEGOTIATION_LOCK_CONSUMED": "Um preço acordado por chat já foi usado noutro pedido, por isso nada foi encomendado. Adicione o artigo ao preço normal, ou acorde um novo com o vendedor.",
             "NEGOTIATION_LOCK_VARIANT_MISMATCH": "Um preço acordado por chat era para outro artigo ou outra quantidade, por isso nada foi encomendado. Reponha o que acordou, ou adicione o artigo ao preço normal.",
             "NEGOTIATION_LOCK_WINDOW_MOVED": "O vendedor alterou um preço acordado por chat, por isso nada foi encomendado. Escreva-lhe para acordar um novo, ou adicione o artigo ao preço normal.",
+            "REPEAT_PRICE_NO_LONGER_AVAILABLE": "Só para saber: o preço da última vez já não se aplica a {title}. Agora custa {currentPrice} e o seu carrinho está atualizado. Dê uma vista de olhos antes de pagar. Nada foi encomendado.",
+            "REPEAT_PRICE_ITEM_FALLBACK": "um artigo do seu carrinho",
             "ORDER_BELOW_DELIVERY_MINIMUM": "Os seus artigos {from} estão abaixo do mínimo para entrega. Adicione mais {amount} desse vendedor e tente novamente — nada foi cobrado.",
             "ORDER_BELOW_DELIVERY_MINIMUM_UNKNOWN": "Os seus artigos {from} estão abaixo do mínimo para entrega. Adicione mais artigos desse vendedor e tente novamente — nada foi cobrado.",
             "ORDER_BELOW_DELIVERY_MINIMUM_UNREACHABLE": "Os seus artigos {from} não podem ser entregues por agora. Remova-os e tente novamente — nada foi cobrado.",
@@ -2698,6 +2700,12 @@
                 "SERVER_CART_KEPT": "já substituído pelo carrinho da sua conta",
                 "unknown": "indisponível"
             }
+        },
+        "repeatPrice": {
+            "badge": "O mesmo preço da última vez",
+            "yours": "O seu preço: {price}, o mesmo da última vez",
+            "from": "Do seu pedido {orderNumber} de {date}",
+            "added": "Adicionado ao seu preço da última vez."
         },
         "deliveryMinimum": {
             "title": "{n, plural, one {A entrega ainda não está coberta para um vendedor} other {A entrega ainda não está coberta para # vendedores}}",

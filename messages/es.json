@@ -1071,6 +1071,8 @@
             "NEGOTIATION_LOCK_CONSUMED": "Un precio acordado por chat ya se ha usado en otro pedido, así que no se ha realizado ningún pedido. Añade el artículo a su precio normal, o acuerda uno nuevo con el vendedor.",
             "NEGOTIATION_LOCK_VARIANT_MISMATCH": "Un precio acordado por chat era para otro artículo u otra cantidad, así que no se ha realizado ningún pedido. Restablece lo que acordaste, o añade el artículo a su precio normal.",
             "NEGOTIATION_LOCK_WINDOW_MOVED": "El vendedor ha cambiado un precio acordado por chat, así que no se ha realizado ningún pedido. Escríbele para acordar uno nuevo, o añade el artículo a su precio normal.",
+            "REPEAT_PRICE_NO_LONGER_AVAILABLE": "Para que lo sepas: el precio de la última vez ya no se aplica a {title}. Ahora cuesta {currentPrice} y tu carrito está actualizado. Échale un vistazo antes de pagar. No se ha pedido nada.",
+            "REPEAT_PRICE_ITEM_FALLBACK": "un artículo de tu carrito",
             "ORDER_BELOW_DELIVERY_MINIMUM": "Tus artículos {from} no alcanzan el mínimo para el envío. Añade {amount} más de ese vendedor e inténtalo de nuevo — no se ha cobrado nada.",
             "ORDER_BELOW_DELIVERY_MINIMUM_UNKNOWN": "Tus artículos {from} no alcanzan el mínimo para el envío. Añade más artículos de ese vendedor e inténtalo de nuevo — no se ha cobrado nada.",
             "ORDER_BELOW_DELIVERY_MINIMUM_UNREACHABLE": "Tus artículos {from} no se pueden enviar por ahora. Quítalos e inténtalo de nuevo — no se ha cobrado nada.",
@@ -2698,6 +2700,12 @@
                 "SERVER_CART_KEPT": "ya sustituido por el carrito de tu cuenta",
                 "unknown": "no disponible"
             }
+        },
+        "repeatPrice": {
+            "badge": "El mismo precio que la última vez",
+            "yours": "Tu precio: {price}, el mismo que la última vez",
+            "from": "De tu pedido {orderNumber} del {date}",
+            "added": "Añadido a tu precio de la última vez."
         },
         "deliveryMinimum": {
             "title": "{n, plural, one {El envío aún no está cubierto para un vendedor} other {El envío aún no está cubierto para # vendedores}}",

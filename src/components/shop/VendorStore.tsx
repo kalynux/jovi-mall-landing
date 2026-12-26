@@ -116,6 +116,7 @@ export function VendorStore({ store, products, meta, activeType }: Props) {
         if (outcome.kind === "added") {
           // Digital skips the cart — see `ProductDetail`. The card's ⚡ says so.
           if (resolved.product.type === "digital") router.push("/shop/checkout");
+          else if (outcome.atRepeatPrice) flash(tKey("shop.repeatPrice.added"));
           else flash(t("addedToCart", { product: resolved.product.title }));
         } else if (outcome.kind === "offline") flash(tKey(CART_OFFLINE_MESSAGE_KEY));
         else if (outcome.kind === "error") flash(outcome.message ?? tKey(outcome.messageKey));

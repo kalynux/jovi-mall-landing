@@ -8,6 +8,7 @@ import {
   ResourceView,
 } from "@/components/shop/account/AccountShell";
 import { Avatar, Badge, Button, ConfirmDialog, Icon, VerifiedBadge, type IconName } from "@/components/shop/ds";
+import { RepeatPriceLabel } from "@/components/shop/RepeatPriceLabel";
 import { useToast } from "@/components/shop/providers";
 import { ApiError } from "@/lib/auth/auth.types";
 import { translateError } from "@/lib/auth/error-translator";
@@ -539,7 +540,7 @@ export function VendorOrderCard({
                   background: "var(--surface-2)",
                 }}
               />
-              <span style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ fontWeight: 700 }}>{item.quantity}×</span> {item.title}
                 {item.variantTitle && (
                   <span className="muted" style={{ fontSize: 12.5 }}>
@@ -547,7 +548,8 @@ export function VendorOrderCard({
                     · {item.variantTitle}
                   </span>
                 )}
-              </span>
+                <RepeatPriceLabel line={item} />
+              </div>
               <span style={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
                 {formatMoney(item.price * item.quantity, item.currency)}
               </span>

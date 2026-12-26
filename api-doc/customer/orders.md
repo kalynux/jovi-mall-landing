@@ -132,6 +132,7 @@ transaction. Build the provider choice from `GET /api/payments/options`; see
 | 422 | `CATALOG_INSUFFICIENT_STOCK` | **New.** A line cannot be satisfied. `details: { variantId, sku, requested, available }`. |
 | 422 | `ORDER_BELOW_DELIVERY_MINIMUM` | **New 2026-09-27** ([ADR-A07](../../docs/ADR-A07-DELIVERY-COST-CAP.md)). One shop's items are too small for the shop to sell at all (since ADR-A11 (`backend/jovi-mall/docs/ADR-A11-CUSTOMER-PAID-DELIVERY.md` — not mirrored in this repository): even with the customer paying delivery, the shop would earn nothing — a free-delivery shop that merely cannot afford the fee falls back to customer-paid delivery instead of refusing). Online is checked per shop, cash on delivery per delivery agency. `details: { vendorId, scope, agencyId, subtotal, minimumSubtotal, shortfall, maxDeliveryPercent, reason, currency }` — tell the customer to add `shortfall` more **from that shop**. `minimumSubtotal: null` means no basket size passes (for COD, suggest paying online). Predict it with the cart quote's `perVendor[].deliveryMinimum`. Nothing is created and no stock is held. |
 | 404/409/422 | `NEGOTIATION_LOCK_*` | **New.** A line carrying a price agreed in chat could not spend its lock. Five codes — see [Negotiated lines at checkout](#negotiated-lines-at-checkout). |
+| 409 | `REPEAT_PRICE_NO_LONGER_AVAILABLE` | **New 2026-12-24.** A line priced at the customer's previous price (`priceSource: "repeat"`) no longer qualifies — the shop raised its minimum, the earlier order was cancelled or refunded, or the 14 days ran out. Nothing is created. `details: { variantId, previousPrice, currentPrice }`. The cart line is already re-priced: re-read the cart, show the new total, let the customer check out again. See [Returning-customer price](cart.md#returning-customer-price). |
 
 ⚠ **`details.agencyName` on the two COD refusals can be `null`.** The business name lives on
 the agency’s Magazin and is resolved separately; an agency without one yields `null` while
@@ -305,7 +306,8 @@ authenticated customer.
             "variantTitle": "Size: Large, Color: Red",
             "quantity": 2,
             "price": 7500,
-            "currency": "XAF"
+            "currency": "XAF",
+            "priceSource": "listed"
           }
         ]
       }
@@ -370,6 +372,7 @@ The projection was widened; all of this already existed on the model and simply 
 | `refund` | 🆕 2026-10-05 · The order's refund — the **latest** refund request, or `null` when none was ever requested. **Always present.** Shape and statuses: [The `refund` block](#the-refund-block) below |
 | `items[].image` | Live-resolved thumbnail (`FileDetail \| null`). Order history with no pictures is unreadable on a phone |
 | `items[].delivery` | `{ status, shipmentId }` — per-line delivery state, and the id the shipment endpoints need |
+| `items[].priceSource` | 🆕 2026-12-26 · Where the line’s price came from: `"repeat"` — the customer’s own previous price (show **“Same price as last time”** / **« Même prix que la dernière fois »**), `"negotiated"` — a price they haggled, `"listed"` — everything else. **Always present.** A label only: it carries no shop minimum and no reference to the earlier order. Same values as the cart’s `priceSource` ([Returning-customer price](cart.md#returning-customer-price)) |
 | `updatedAt` | "Last updated" on the order card |
 | `completion` | `{ confirmedAt, confirmedBy, auto }` — the escrow-release gate. **The only way to tell an already-confirmed order from a confirmable one** — see below |
 
