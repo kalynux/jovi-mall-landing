@@ -169,6 +169,7 @@ function RegisterFormContent() {
         // Only with role vendor: the API refuses `vendorKind` on any other
         // role, and the form keeps the value if the visitor switches role.
         vendorKind: selectedRole === "vendor" ? (data.vendorKind ?? "seller") : undefined,
+        preferred_language: locale,
         referral_code: referral.codeToSend ?? undefined,
       });
 

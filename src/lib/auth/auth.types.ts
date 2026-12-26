@@ -1,4 +1,5 @@
 import type { ErrorCategory } from "./error-categories";
+import type { Locale } from "@/i18n/routing";
 
 // ─── Roles ─────────────────────────────────────────────────────────────────
 /** Full role type — includes all backend roles */
@@ -260,6 +261,8 @@ export interface RegisterPayload {
     agency_name?: string;
     /** Ticked Terms/Privacy consent. Required by the API for vendor, agency and agent. */
     terms_accepted?: boolean;
+    /** The language on screen. The new profile's WhatsApp codes and notifications use it. */
+    preferred_language: Locale;
     /** `?ref=` from a partner's link. New accounts only: `AddRolePayload` never takes one. */
     referral_code?: string;
 }
@@ -276,6 +279,8 @@ export interface AddRolePayload {
     agency_name?: string;
     /** Ticked Terms/Privacy consent. Required by the API for vendor, agency and agent. */
     terms_accepted?: boolean;
+    /** The language on screen. The new profile's WhatsApp codes and notifications use it. */
+    preferred_language: Locale;
 }
 
 // ─── API Response ────────────────────────────────────────────────────────────

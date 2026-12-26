@@ -16,6 +16,7 @@ import { addRoleAndGetRedirect, redirectToOnboarding } from "@/lib/auth/auth.ser
 import { isUiRole, isVendorKind, type UiRole } from "@/lib/auth/auth.types";
 import { mapApiErrors, parseRootType } from "@/lib/auth/form-errors";
 import { useAuthGuard } from "@/lib/auth/auth.guard";
+import { useLocale } from "@/lib/i18n-provider";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthFormField from "@/components/auth/AuthFormField";
 import { GlobalError } from "@/components/auth/GlobalError";
@@ -31,6 +32,7 @@ function AddRoleContent() {
   const tRoles = useTranslations("modal");
   const tAuthMe = useTranslations("authMe");
   const tErrors = useTranslations("errors");
+  const { locale } = useLocale();
 
   const { user, role, status } = useAuthGuard();
   const searchParams = useSearchParams();
@@ -113,6 +115,7 @@ function AddRoleContent() {
         role: selectedRole!,
         // Only with role vendor — the API refuses it on any other role.
         vendorKind: selectedRole === "vendor" ? (data.vendorKind ?? "seller") : undefined,
+        preferred_language: locale,
       });
 
       setConfirmState({ newRole: newRole as UiRole, redirectUrl });
